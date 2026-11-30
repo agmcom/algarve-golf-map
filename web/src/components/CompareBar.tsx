@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { Scale } from 'lucide-react'
 import type { Course } from '@/types/database'
+import { img } from '@/lib/img'
 
 const PEXELS_FALLBACK = 'https://images.pexels.com/photos/6048946/pexels-photo-6048946.jpeg?auto=compress&cs=tinysrgb&w=500&h=300&fit=crop'
 
@@ -118,7 +119,7 @@ export function ComparePopup({ courses, onRemove, onCompare, onClose, anchorRect
           <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div style={{ width: 40, height: 40, borderRadius: 8, overflow: 'hidden', flexShrink: 0 }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={heroUrl(c)} alt={c.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              <img src={img(heroUrl(c), 192)} alt={c.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
             </div>
             <span style={{
               flex: 1, fontSize: 13, fontWeight: 600, color: '#222',

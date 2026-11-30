@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { SiteHeader } from '@/components/SiteHeader'
 import { getShops } from '@/lib/queries'
 import { PartnerPrompt } from '@/components/PartnerPrompt'
+import { img } from '@/lib/img'
 
 const BASE = 'https://www.algarvegolfmap.com'
 // Generic golf club display, no people and no visible branding — used only
@@ -109,7 +110,7 @@ export default async function ShopsIndexPage() {
                   <>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={image}
+                      src={img(image, 192)}
                       alt={imageAlt}
                       width={80}
                       height={80}

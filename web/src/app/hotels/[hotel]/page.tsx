@@ -8,6 +8,7 @@ import { faroDistance, formatDriveTime, nearestCourses } from '@/lib/distance'
 import type { Course, Hotel, Shop } from '@/types/database'
 import { pickTitle, pickDescription, withSiteName, shortTown } from '@/lib/seo'
 import { PartnerPrompt } from '@/components/PartnerPrompt'
+import { img } from '@/lib/img'
 
 const BASE = 'https://www.algarvegolfmap.com'
 
@@ -313,7 +314,7 @@ export default async function HotelPage({
                   <Link href={`/courses/${course.slug}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={heroUrl(course)}
+                      src={img(heroUrl(course), 192)}
                       alt={`${course.name} golf course`}
                       width={80}
                       height={80}

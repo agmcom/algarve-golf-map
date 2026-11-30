@@ -10,6 +10,7 @@ import {
   Languages, RefreshCw, Sliders, ParkingCircle,
   Tag, Wrench, Store, Flag, Scissors, GraduationCap, Droplets,
 } from 'lucide-react'
+import { img, heroSrcSet } from '@/lib/img'
 
 const BASE = 'https://www.algarvegolfmap.com'
 // Generic golf club display, no people and no visible branding — used only
@@ -264,7 +265,9 @@ export default async function ShopPage({
         <div style={{ position: 'relative', height: 420, background: '#d4e6c3', overflow: 'hidden' }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={heroImage}
+            src={img(heroImage, 1600)}
+            srcSet={heroSrcSet(heroImage)}
+            sizes="100vw"
             alt={heroAlt}
             style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
           />

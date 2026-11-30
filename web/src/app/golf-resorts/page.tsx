@@ -6,6 +6,7 @@ import { RESORT_PAGES, type ResortPage } from '@/lib/resorts'
 import { faroDistance, formatDriveTime } from '@/lib/distance'
 import { PartnerPrompt } from '@/components/PartnerPrompt'
 import type { Course, Hotel } from '@/types/database'
+import { img } from '@/lib/img'
 
 const BASE = 'https://www.algarvegolfmap.com'
 
@@ -307,7 +308,7 @@ export default async function GolfResortsHubPage() {
                 <Link href={`/golf-resorts/${resort.slug}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={heroImage}
+                    src={img(heroImage, 192)}
                     alt={firstCourse ? `${resort.label} golf resort — ${firstCourse.name}` : `${resort.label} golf resort`}
                     width={80}
                     height={80}

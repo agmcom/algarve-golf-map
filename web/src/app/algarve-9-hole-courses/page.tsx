@@ -5,6 +5,7 @@ import { SiteHeader } from '@/components/SiteHeader'
 import { notFound } from 'next/navigation'
 import { getCourses, getAirports } from '@/lib/queries'
 import { TownMapClient } from '@/components/TownMapClient'
+import { img } from '@/lib/img'
 
 const BASE = 'https://www.algarvegolfmap.com'
 
@@ -303,7 +304,7 @@ export default async function NineHoleCoursesPage() {
               <Link href={`/courses/${course.slug}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={heroUrl(course)}
+                  src={img(heroUrl(course), 192)}
                   alt={`${course.name} golf course`}
                   width={80}
                   height={80}
@@ -332,7 +333,7 @@ export default async function NineHoleCoursesPage() {
             <Link href={ACADEMY.href}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={ACADEMY.image}
+                src={img(ACADEMY.image, 192)}
                 alt={`${ACADEMY.name}, floodlit at night`}
                 width={80}
                 height={80}

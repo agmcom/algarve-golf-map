@@ -4,6 +4,7 @@ import { faroDistance, formatDriveTime } from '@/lib/distance'
 import { Scale } from 'lucide-react'
 import { CourseStatusBadge } from '@/components/CourseStatusBadge'
 import { isUnbookable } from '@/data/course-status'
+import { img } from '@/lib/img'
 
 function useIsMobile() {
   const [mobile, setMobile] = useState(false)
@@ -61,7 +62,7 @@ export function CarouselCard({ course, selected, onSelect, planned = false, onTo
       <div style={{ position: 'relative', height: 130, flexShrink: 0, background: '#d4e6c3', overflow: 'hidden' }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={heroUrl(course)}
+          src={img(heroUrl(course), 640)}
           alt={course.name}
           style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
         />

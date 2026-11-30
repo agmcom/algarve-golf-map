@@ -16,6 +16,7 @@ import { NearbyHotels } from '@/components/NearbyHotels'
 import type { Course } from '@/types/database'
 import { NEAR_TOWN_PAGES } from '@/data/near-towns'
 import { NearTownView, nearTownMetadata } from './NearTownView'
+import { img } from '@/lib/img'
 
 const BASE = 'https://www.algarvegolfmap.com'
 
@@ -372,7 +373,7 @@ export default async function TownPage({
               <Link href={`/courses/${course.slug}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={heroUrl(course)}
+                  src={img(heroUrl(course), 192)}
                   alt={`${course.name} golf course`}
                   width={80}
                   height={80}

@@ -4,6 +4,7 @@ import { townSlug } from '@/lib/towns'
 import { SocialLinks } from './SocialLinks'
 import { CourseStatusBadge } from '@/components/CourseStatusBadge'
 import { isUnbookable } from '@/data/course-status'
+import { img } from '@/lib/img'
 
 interface Props {
   courses: Course[]
@@ -83,7 +84,7 @@ export function CourseDirectory({ courses }: Props) {
                 <Link href={`/courses/${course.slug}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={heroUrl(course)}
+                    src={img(heroUrl(course), 192)}
                     alt={`${course.name} golf course`}
                     width={80}
                     height={80}

@@ -5,6 +5,7 @@ import type { Course } from '@/types/database'
 import { faroDistance, formatDriveTime } from '@/lib/distance'
 import { handicapRule } from '@/lib/handicap'
 import { difficultyText } from '@/lib/difficulty'
+import { img } from '@/lib/img'
 
 // Shown in the max-handicap cells when a course publishes no number.
 const hcpFallback = (c: Course) => {
@@ -78,7 +79,7 @@ function DesktopTable({ courses, onRemove }: { courses: Course[]; onRemove: (id:
                 <div style={{ position: 'relative', display: 'inline-block', width: '100%' }}>
                   <div style={{ width: thumbW, height: thumbH, borderRadius: 10, overflow: 'hidden', margin: '0 auto 8px' }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={heroUrl(c)} alt={c.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    <img src={img(heroUrl(c), 640)} alt={c.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   </div>
                   <div style={{ fontSize: 12, fontWeight: 700, color: '#222', lineHeight: 1.3 }}>{c.name}</div>
                   <div style={{ fontSize: 11, color: '#6a6a6a', marginTop: 2 }}>{c.town}</div>
@@ -233,7 +234,7 @@ function MobileCards({ courses, onRemove }: { courses: Course[]; onRemove: (id: 
       {/* Photo */}
       <div style={{ height: 160, flexShrink: 0, overflow: 'hidden', position: 'relative' }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={heroUrl(course)} alt={course.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        <img src={img(heroUrl(course), 640)} alt={course.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
         <button
           onClick={handleRemove}
           style={{

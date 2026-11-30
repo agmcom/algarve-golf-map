@@ -12,7 +12,14 @@ const securityHeaders = [
 const baseConfig: NextConfig = {
   turbopack: {},
   images: {
+    // Supabase Storage images go through the optimizer (see src/lib/img.ts).
+    // Few sizes + WebP only + a long cache keep Vercel transformations low.
+    imageSizes: [192],
+    deviceSizes: [640, 828, 1600],
+    formats: ['image/webp'],
+    minimumCacheTTL: 2678400, // 31 days
     remotePatterns: [
+      { protocol: 'https', hostname: 'lltyahomlgnigxdtidys.supabase.co', pathname: '/storage/v1/object/public/**' },
       { protocol: 'https', hostname: 'picsum.photos' },
       { protocol: 'https', hostname: 'images.unsplash.com' },
       { protocol: 'https', hostname: 'images.pexels.com' },

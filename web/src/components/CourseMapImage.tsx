@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { img } from '@/lib/img'
 
 interface CourseMapImageProps {
   src: string
@@ -24,7 +25,7 @@ export function CourseMapImage({ src, alt }: CourseMapImageProps) {
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={src}
+          src={img(src, 828)}
           alt={alt}
           style={{ width: '100%', display: 'block', maxHeight: 320, objectFit: 'cover' }}
         />
@@ -35,7 +36,7 @@ export function CourseMapImage({ src, alt }: CourseMapImageProps) {
           borderRadius: 20, letterSpacing: '.04em',
           backdropFilter: 'blur(4px)',
         }}>
-          ⤢ Ampliar
+          ⤢ Expand
         </span>
       </button>
 
@@ -51,7 +52,7 @@ export function CourseMapImage({ src, alt }: CourseMapImageProps) {
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={src}
+            src={img(src, 1600)}
             alt={alt}
             onClick={e => e.stopPropagation()}
             style={{

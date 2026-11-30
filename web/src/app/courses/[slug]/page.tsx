@@ -40,6 +40,7 @@ import { Goal, ShoppingBag, UtensilsCrossed, BedDouble, User, Store, PlaneLandin
 
 import type { Airport } from '@/types/database'
 import { faroDistance } from '@/lib/distance'
+import { img, heroSrcSet } from '@/lib/img'
 
 function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371
@@ -285,7 +286,9 @@ export default async function CoursePage(
         <div style={{ position: 'relative', height: 420, background: '#d4e6c3', overflow: 'hidden' }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={course.photos?.find(p => p.is_hero)?.url ?? PEXELS_FALLBACK}
+            src={img(course.photos?.find(p => p.is_hero)?.url ?? PEXELS_FALLBACK, 1600)}
+            srcSet={heroSrcSet(course.photos?.find(p => p.is_hero)?.url ?? PEXELS_FALLBACK)}
+            sizes="100vw"
             alt={course.photos?.find(p => p.is_hero)
               ? (course.photos.find(p => p.is_hero)!.alt ?? `${course.name} golf course in ${shortTown(course.town)}, Algarve`)
               : 'Golf course in the Algarve'}

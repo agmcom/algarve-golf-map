@@ -12,6 +12,7 @@ import { SocialLinks } from '@/components/SocialLinks'
 import { ShareButtons } from '@/components/ShareButtons'
 import { GuideHotelMap } from '@/components/GuideHotelMap'
 import { supabaseAdmin } from '@/lib/supabase-admin'
+import { img, heroSrcSet } from '@/lib/img'
 
 const BASE = 'https://www.algarvegolfmap.com'
 
@@ -219,7 +220,9 @@ export default async function GuidePostPage(
         <div style={{ position: 'relative', height: 360, background: '#d4e6c3', overflow: 'hidden' }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={post.hero_image_url ?? PEXELS_FALLBACK}
+            src={img(post.hero_image_url ?? PEXELS_FALLBACK, 1600)}
+            srcSet={heroSrcSet(post.hero_image_url ?? PEXELS_FALLBACK)}
+            sizes="100vw"
             alt={post.hero_image_alt ?? post.title}
             style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
           />
@@ -293,7 +296,9 @@ export default async function GuidePostPage(
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     key={i}
-                    src={block.url}
+                    src={img(block.url, 1600)}
+                    srcSet={heroSrcSet(block.url)}
+                    sizes="(max-width: 760px) 100vw, 760px"
                     alt={block.alt}
                     style={{ width: '100%', borderRadius: 14, display: 'block', margin: '8px 0 28px' }}
                   />
@@ -313,7 +318,7 @@ export default async function GuidePostPage(
                     {showPhoto && (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
-                        src={card.image!}
+                        src={img(card.image!, 192)}
                         alt={card.title}
                         style={{ width: 84, height: 84, objectFit: 'cover', borderRadius: 10, flexShrink: 0 }}
                       />
@@ -469,7 +474,7 @@ export default async function GuidePostPage(
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={related.hero_image_url ?? PEXELS_FALLBACK}
+                      src={img(related.hero_image_url ?? PEXELS_FALLBACK, 640)}
                       alt={related.hero_image_alt ?? related.title}
                       style={{ width: '100%', height: 120, objectFit: 'cover', display: 'block' }}
                     />

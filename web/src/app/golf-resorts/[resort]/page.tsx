@@ -9,6 +9,7 @@ import { handicapRule } from '@/lib/handicap'
 import type { Course, Hotel } from '@/types/database'
 import { RESORT_PAGES } from '@/lib/resorts'
 import { TownMapClient } from '@/components/TownMapClient'
+import { img } from '@/lib/img'
 
 const BASE = 'https://www.algarvegolfmap.com'
 
@@ -274,7 +275,7 @@ export default async function ResortPage({
                 <Link href={`/courses/${course.slug}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={heroUrl(course)}
+                    src={img(heroUrl(course), 192)}
                     alt={`${course.name} golf course`}
                     width={80}
                     height={80}

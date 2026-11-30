@@ -7,6 +7,7 @@ import { getCourses, getAirports } from '@/lib/queries'
 import { townSlug } from '@/lib/towns'
 import { TownMapClient } from '@/components/TownMapClient'
 import type { Course } from '@/types/database'
+import { img } from '@/lib/img'
 
 const BASE = 'https://www.algarvegolfmap.com'
 
@@ -226,7 +227,7 @@ export default async function DrivingRangesPage() {
                   <a href={`/courses/${course.slug}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={heroUrl(course)}
+                      src={img(heroUrl(course), 192)}
                       alt={`Driving range at ${course.name}, Algarve`}
                       width={80}
                       height={80}

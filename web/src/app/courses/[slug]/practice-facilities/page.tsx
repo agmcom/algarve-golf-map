@@ -13,6 +13,7 @@ import { PageViewTracker } from '@/components/PageViewTracker'
 import { SiteHeader } from '@/components/SiteHeader'
 import { ShareButtons } from '@/components/ShareButtons'
 import type { Course } from '@/types/database'
+import { img, heroSrcSet } from '@/lib/img'
 
 const SITE_URL = 'https://www.algarvegolfmap.com'
 const PEXELS_FALLBACK = 'https://images.pexels.com/photos/6048946/pexels-photo-6048946.jpeg?auto=compress&cs=tinysrgb&w=1400&h=600&fit=crop'
@@ -152,7 +153,9 @@ export default async function PracticeFacilitiesPage(
         <div style={{ position: 'relative', height: 300, background: '#d4e6c3', overflow: 'hidden' }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={course.photos?.find(p => p.is_hero)?.url ?? PEXELS_FALLBACK}
+            src={img(course.photos?.find(p => p.is_hero)?.url ?? PEXELS_FALLBACK, 1600)}
+            srcSet={heroSrcSet(course.photos?.find(p => p.is_hero)?.url ?? PEXELS_FALLBACK)}
+            sizes="100vw"
             alt={`${course.name} golf course, Algarve`}
             style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
           />

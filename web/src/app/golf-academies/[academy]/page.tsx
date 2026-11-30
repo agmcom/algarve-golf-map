@@ -10,6 +10,7 @@ import {
 } from '@/data/academies'
 import type { Course } from '@/types/database'
 import { GraduationCap, Users, Baby, Cpu, Goal } from 'lucide-react'
+import { img, heroSrcSet } from '@/lib/img'
 
 const BASE = 'https://www.algarvegolfmap.com'
 
@@ -167,7 +168,9 @@ export default async function AcademyPage({ params }: { params: Promise<{ academ
           {photo && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={photo.url}
+              src={img(photo.url, 1600)}
+              srcSet={heroSrcSet(photo.url)}
+              sizes="100vw"
               alt={photo.alt ?? `${base!.name} golf course in ${town}`}
               style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
             />

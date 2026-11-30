@@ -7,6 +7,7 @@ import { handicapRule, handicapRuleLabel } from '@/lib/handicap'
 import { difficultyNote, difficultyText } from '@/lib/difficulty'
 import { CourseStatusBadge } from '@/components/CourseStatusBadge'
 import { isUnbookable } from '@/data/course-status'
+import { img } from '@/lib/img'
 
 interface CoursePanelProps {
   course: Course
@@ -65,7 +66,7 @@ export function CoursePanel({ course, allCourses, onClose }: CoursePanelProps) {
           <div style={{ position: 'relative', height: 200, background: '#d4e6c3', flexShrink: 0 }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={heroUrl(course)}
+              src={img(heroUrl(course), 828)}
               alt={course.name}
               style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
             />

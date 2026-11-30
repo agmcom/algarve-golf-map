@@ -5,6 +5,7 @@ import { getCourses } from '@/lib/queries'
 import { shortTown } from '@/lib/seo'
 import { ACADEMIES, ACADEMIES_LAST_CHECKED_LABEL, type Academy } from '@/data/academies'
 import type { Course } from '@/types/database'
+import { img } from '@/lib/img'
 
 const BASE = 'https://www.algarvegolfmap.com'
 
@@ -112,7 +113,7 @@ export default async function GolfAcademiesPage() {
                 <Link href={`/golf-academies/${academy.slug}`}>
                   {heroUrl(base) ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={heroUrl(base)!} alt={`${base!.name}, home of ${academy.name}`} width={80} height={80} loading="lazy" />
+                    <img src={img(heroUrl(base)!, 192)} alt={`${base!.name}, home of ${academy.name}`} width={80} height={80} loading="lazy" />
                   ) : (
                     <span aria-hidden="true" style={{ width: 80, height: 80, flexShrink: 0, borderRadius: 8, background: '#3d6b4f', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28 }}>⛳</span>
                   )}

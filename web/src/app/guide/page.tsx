@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getPublishedGuidePosts, getCourses } from '@/lib/queries'
 import { SiteHeader } from '@/components/SiteHeader'
+import { img } from '@/lib/img'
 
 const BASE = 'https://www.algarvegolfmap.com'
 const TITLE = 'Algarve Golf Guide: Tips for Your Trip'
@@ -178,7 +179,7 @@ export default async function GuideIndexPage() {
                   <Link key={post.id} href={`/guide/${post.slug}`} style={card}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={post.hero_image_url ?? PEXELS_FALLBACK}
+                      src={img(post.hero_image_url ?? PEXELS_FALLBACK, 640)}
                       alt={post.hero_image_alt ?? post.title}
                       style={{ width: '100%', height: 130, objectFit: 'cover', display: 'block' }}
                     />
@@ -201,7 +202,7 @@ export default async function GuideIndexPage() {
                   <Link key={post.id} href={`/guide/${post.slug}`} style={{ ...card, flexDirection: 'row', alignItems: 'center' }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={post.hero_image_url ?? PEXELS_FALLBACK}
+                      src={img(post.hero_image_url ?? PEXELS_FALLBACK, 192)}
                       alt={post.hero_image_alt ?? post.title}
                       loading="lazy"
                       style={{ width: 84, height: 72, objectFit: 'cover', flexShrink: 0, display: 'block' }}
