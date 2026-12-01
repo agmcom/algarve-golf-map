@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Figtree } from 'next/font/google'
 import Script from 'next/script'
 import { SiteFooter } from '@/components/SiteFooter'
+import { CookieBanner } from '@/components/CookieBanner'
 import './globals.css'
 
 const figtree = Figtree({
@@ -83,6 +84,7 @@ export default function RootLayout({
       <body className="antialiased">
         {children}
         <SiteFooter />
+        <CookieBanner />
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-95WX0L3Z7W"
           strategy="afterInteractive"
@@ -94,6 +96,24 @@ export default function RootLayout({
             __html: `
               window.dataLayer = window.dataLayer || [];
               function gtag(){dataLayer.push(arguments);}
+
+              // Consent Mode v2: everything is denied until the visitor chooses in the
+              // cookie banner (src/components/CookieBanner.tsx, same storage key). A stored
+              // choice older than 365 days counts as no choice, so the banner asks again.
+              var agmConsent = null;
+              try {
+                agmConsent = JSON.parse(localStorage.getItem('agm_consent_v1') || 'null');
+                if (agmConsent && (typeof agmConsent.ts !== 'number' || Date.now() - agmConsent.ts > 365 * 86400000)) agmConsent = null;
+              } catch (e) { agmConsent = null; }
+              var agmAds = agmConsent && agmConsent.marketing ? 'granted' : 'denied';
+              gtag('consent', 'default', {
+                analytics_storage: agmConsent && agmConsent.analytics ? 'granted' : 'denied',
+                ad_storage: agmAds,
+                ad_user_data: agmAds,
+                ad_personalization: agmAds
+              });
+              gtag('set', 'ads_data_redaction', true);
+
               gtag('js', new Date());
               gtag('config', 'G-95WX0L3Z7W');
 
@@ -169,15 +189,25 @@ export default function RootLayout({
           strategy="afterInteractive"
           dangerouslySetInnerHTML={{
             __html: `
-              (function (s, t, a, y, twenty, two) {
-                s.Stay22 = s.Stay22 || {};
-                s.Stay22.params = { lmaID: '6a2dc17dc9f8953830746ec2' };
-                twenty = t.createElement(a);
-                two = t.getElementsByTagName(a)[0];
-                twenty.async = 1;
-                twenty.src = y;
-                two.parentNode.insertBefore(twenty, two);
-              })(window, document, 'script', 'https://scripts.stay22.com/letmeallez.js');
+              // Stay22 (affiliate hotel links) stores visitor IDs, so it only loads with
+              // "marketing" consent. The cookie banner calls agmLoadStay22() on accept.
+              window.agmLoadStay22 = function () {
+                if (window.__agmStay22Loaded) return;
+                window.__agmStay22Loaded = true;
+                (function (s, t, a, y, twenty, two) {
+                  s.Stay22 = s.Stay22 || {};
+                  s.Stay22.params = { lmaID: '6a2dc17dc9f8953830746ec2' };
+                  twenty = t.createElement(a);
+                  two = t.getElementsByTagName(a)[0];
+                  twenty.async = 1;
+                  twenty.src = y;
+                  two.parentNode.insertBefore(twenty, two);
+                })(window, document, 'script', 'https://scripts.stay22.com/letmeallez.js');
+              };
+              try {
+                var c = JSON.parse(localStorage.getItem('agm_consent_v1') || 'null');
+                if (c && c.marketing && typeof c.ts === 'number' && Date.now() - c.ts <= 365 * 86400000) window.agmLoadStay22();
+              } catch (e) {}
             `,
           }}
         />

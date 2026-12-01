@@ -280,6 +280,7 @@ export function ReviewForm({ courseSlug, courseName, monthOptions }: Props) {
           <span>
             I played this course, and I agree that Algarve Golf Map may publish my review with my first name, country and handicap.
             My email is used only to confirm the review and is never shown or shared.
+            See our <a href="/privacy-policy" target="_blank" rel="noopener" style={{ color: '#2B6090', fontWeight: 600 }}>privacy policy</a>.
           </span>
         </label>
       </fieldset>
