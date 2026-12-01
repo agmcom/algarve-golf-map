@@ -84,16 +84,16 @@ function applyConsent(next: { analytics: boolean; marketing: boolean }) {
 }
 
 const btn: React.CSSProperties = {
-  flex: '1 1 140px',
-  padding: '11px 18px',
+  flex: '0 0 auto',
+  padding: '7px 16px',
   borderRadius: 999,
-  fontSize: 14,
+  fontSize: 13,
   fontWeight: 600,
   cursor: 'pointer',
   fontFamily: 'inherit',
   border: '1.5px solid #2B6090',
-  background: '#2B6090',
-  color: '#fff',
+  background: 'transparent',
+  color: '#2B6090',
 }
 
 const linkBtn: React.CSSProperties = {
@@ -220,24 +220,24 @@ export function CookieBanner() {
         </div>
       )}
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
-        {settings ? (
-          <>
-            <button type="button" style={btn} onClick={() => choose(analytics, marketing)}>Save choices</button>
-            <button type="button" style={btn} onClick={() => choose(true, true)}>Accept all</button>
-          </>
-        ) : (
-          <>
-            <button type="button" style={btn} onClick={() => choose(false, false)}>Reject all</button>
-            <button type="button" style={btn} onClick={() => choose(true, true)}>Accept all</button>
-          </>
-        )}
-      </div>
-      {!settings && (
-        <div style={{ marginTop: 10, textAlign: 'center' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 14 }}>
+        {!settings && (
           <button type="button" style={linkBtn} onClick={() => setSettings(true)}>Choose which cookies</button>
+        )}
+        <div style={{ display: 'flex', gap: 8, marginLeft: 'auto' }}>
+          {settings ? (
+            <>
+              <button type="button" style={btn} onClick={() => choose(analytics, marketing)}>Save choices</button>
+              <button type="button" style={btn} onClick={() => choose(true, true)}>Accept all</button>
+            </>
+          ) : (
+            <>
+              <button type="button" style={btn} onClick={() => choose(false, false)}>Reject all</button>
+              <button type="button" style={btn} onClick={() => choose(true, true)}>Accept all</button>
+            </>
+          )}
         </div>
-      )}
+      </div>
     </div>
   )
 }
