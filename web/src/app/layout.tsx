@@ -81,6 +81,15 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en-GB" className={`${figtree.variable}`}>
+      <head>
+        {/* Google AdSense. A plain tag in <head> (not next/script) so Google can see it
+            in the HTML when it checks the site. */}
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3647401423490367"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body className="antialiased">
         {children}
         <SiteFooter />
