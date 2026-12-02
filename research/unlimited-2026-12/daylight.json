@@ -1,0 +1,86 @@
+{
+ "1": {
+  "sunrise": "07:44",
+  "sunset": "17:37",
+  "dusk": "18:06",
+  "hours": 10.4,
+  "latest_first_tee": "08:21"
+ },
+ "2": {
+  "sunrise": "07:21",
+  "sunset": "18:11",
+  "dusk": "18:38",
+  "hours": 11.3,
+  "latest_first_tee": "08:53"
+ },
+ "3": {
+  "sunrise": "06:44",
+  "sunset": "18:39",
+  "dusk": "19:05",
+  "hours": 12.3,
+  "latest_first_tee": "09:20"
+ },
+ "4": {
+  "sunrise": "06:58",
+  "sunset": "20:06",
+  "dusk": "20:33",
+  "hours": 13.6,
+  "latest_first_tee": "10:48"
+ },
+ "5": {
+  "sunrise": "06:24",
+  "sunset": "20:32",
+  "dusk": "21:01",
+  "hours": 14.6,
+  "latest_first_tee": "11:16"
+ },
+ "6": {
+  "sunrise": "06:11",
+  "sunset": "20:53",
+  "dusk": "21:24",
+  "hours": 15.2,
+  "latest_first_tee": "11:39"
+ },
+ "7": {
+  "sunrise": "06:24",
+  "sunset": "20:52",
+  "dusk": "21:22",
+  "hours": 15.0,
+  "latest_first_tee": "11:37"
+ },
+ "8": {
+  "sunrise": "06:48",
+  "sunset": "20:25",
+  "dusk": "20:53",
+  "hours": 14.1,
+  "latest_first_tee": "11:08"
+ },
+ "9": {
+  "sunrise": "07:13",
+  "sunset": "19:41",
+  "dusk": "20:07",
+  "hours": 12.9,
+  "latest_first_tee": "10:22"
+ },
+ "10": {
+  "sunrise": "07:39",
+  "sunset": "18:56",
+  "dusk": "19:22",
+  "hours": 11.7,
+  "latest_first_tee": "09:37"
+ },
+ "11": {
+  "sunrise": "07:11",
+  "sunset": "17:23",
+  "dusk": "17:51",
+  "hours": 10.7,
+  "latest_first_tee": "08:06"
+ },
+ "12": {
+  "sunrise": "07:38",
+  "sunset": "17:16",
+  "dusk": "17:45",
+  "hours": 10.1,
+  "latest_first_tee": "08:00"
+ }
+}

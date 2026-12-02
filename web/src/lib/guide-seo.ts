@@ -3,6 +3,10 @@
 // The visible headline and excerpt on the site are unchanged. Posts not listed here
 // fall back to their own title and excerpt (see guide/[slug]/page.tsx).
 export const GUIDE_SEO: Record<string, { title?: string; description?: string }> = {
+  'unlimited-golf-in-the-algarve': {
+    title: "Unlimited golf in the Algarve: how it works and where to find it",
+    description: "Unlimited golf in the Algarve: Vale do Lobo, Pestana and Amendoeira packages, how second rounds are booked, and whether 36 holes a day is realistic.",
+  },
   'golf-club-fitting-in-the-algarve': {
     title: "Golf club fitting in the Algarve: where to go and what it costs",
     description: "Club fitting in the Algarve: TaylorMade at Quinta do Lago, Titleist at Pinheiros Altos, TrackMan studios in Almancil and Vilamoura, and prices from \u20ac50.",
