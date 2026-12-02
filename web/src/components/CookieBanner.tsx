@@ -187,7 +187,44 @@ export function CookieBanner() {
         fontFamily: 'var(--font-figtree), system-ui, sans-serif',
       }}
     >
-      <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#222' }}>
+      <button
+        type="button"
+        aria-label="Close"
+        title="Close"
+        onClick={() => {
+          // TEMPORARY (user's choice, 2026-12-02): with no choice stored yet, closing counts as
+          // "Accept all". Under EU rules closing shouldn't count as consent; switch this to
+          // choose(false, false) when the user says so. When reopened from the footer it just
+          // closes and keeps the earlier choice.
+          if (readConsent()) {
+            setOpen(false)
+            setSettings(false)
+          } else {
+            choose(true, true)
+          }
+        }}
+        style={{
+          position: 'absolute',
+          top: 10,
+          right: 10,
+          width: 32,
+          height: 32,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          border: 'none',
+          borderRadius: 999,
+          background: 'transparent',
+          color: '#6a6a6a',
+          fontSize: 22,
+          lineHeight: 1,
+          cursor: 'pointer',
+          fontFamily: 'inherit',
+        }}
+      >
+        ×
+      </button>
+      <p style={{ margin: 0, paddingRight: 32, fontSize: 15, fontWeight: 700, color: '#222' }}>
         {settings ? 'Cookie settings' : 'Cookies on Algarve Golf Map'}
       </p>
       <p style={{ margin: '6px 0 0', fontSize: 13.5, lineHeight: 1.55, color: '#444' }}>
