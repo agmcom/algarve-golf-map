@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { difficultyText } from '@/lib/difficulty'
-import Link from 'next/link'
+import Link from '@/components/Link'
 import { SiteHeader } from '@/components/SiteHeader'
 import { pickTitle, pickDescription, withSiteName } from '@/lib/seo'
 import { getCourses, getAirports, getHotelsNear, getPublishedGuidePosts, getVisitorPriceRanges, type VisitorPriceRange } from '@/lib/queries'

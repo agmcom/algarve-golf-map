@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import Link from '@/components/Link'
 import type { Course } from '@/types/database'
 import { faroDistance, formatDriveTime, nearestCourses } from '@/lib/distance'
 import { handicapRule, handicapRuleLabel } from '@/lib/handicap'

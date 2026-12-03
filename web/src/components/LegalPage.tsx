@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/Link'
 import { SiteHeader } from './SiteHeader'
 
 // Shared shell for the legal pages (privacy policy, terms of use).

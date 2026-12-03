@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/Link'
 import { withUtm } from '@/lib/utm'
 import { formatCheckedDate, type CourseStatus, type CourseStatusKind } from '@/data/course-status'
 

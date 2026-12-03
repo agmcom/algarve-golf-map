@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
+import Link from '@/components/Link'
 import { SiteHeader } from '@/components/SiteHeader'
 import { getCourses } from '@/lib/queries'
 import { shortTown } from '@/lib/seo'

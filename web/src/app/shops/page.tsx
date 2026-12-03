@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
+import Link from '@/components/Link'
 import { SiteHeader } from '@/components/SiteHeader'
 import { getShops } from '@/lib/queries'
 import { PartnerPrompt } from '@/components/PartnerPrompt'

@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/Link'
 import type { Course } from '@/types/database'
 import { townSlug } from '@/lib/towns'
 import { SocialLinks } from './SocialLinks'

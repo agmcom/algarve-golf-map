@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/Link'
 import { NewPostForm } from './NewPostForm'
 
 export default function NewGuidePostPage() {

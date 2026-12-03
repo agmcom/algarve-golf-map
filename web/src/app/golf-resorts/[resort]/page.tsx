@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import Link from 'next/link'
+import Link from '@/components/Link'
 import { SiteHeader } from '@/components/SiteHeader'
 import { withSiteName, pickTitle } from '@/lib/seo'
 import { getCourses, getHotelBySlug, getAirports, getCourseSlugsWithGreenFees } from '@/lib/queries'

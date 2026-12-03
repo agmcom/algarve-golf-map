@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/Link'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 
 async function getStats() {

@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import Link from 'next/link'
+import Link from '@/components/Link'
 import { CourseStatusNotice } from '@/components/CourseStatusNotice'
 import { getCourseStatus, isUnbookable } from '@/data/course-status'
 import { getCourseBySlug, getCourseSlugsWithGreenFees, getCoursesNear, getGreenFeeComparables } from '@/lib/queries'

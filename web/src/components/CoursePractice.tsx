@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/Link'
 import { withUtm } from '@/lib/utm'
 import { PRACTICE_LAST_CHECKED_LABEL, practicePageHref, type PracticeGround } from '@/data/practice'
 

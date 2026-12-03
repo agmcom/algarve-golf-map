@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import Link from '@/components/Link'
 import { ContactModal } from './ContactModal'
 import { SiteMenu } from './SiteMenu'
 

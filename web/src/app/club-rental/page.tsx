@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
+import Link from '@/components/Link'
 import { SiteHeader } from '@/components/SiteHeader'
 import { getShops } from '@/lib/queries'
 import { RENTAL_CHECKED_LABEL, RENTAL_INFO } from '@/lib/club-rental'

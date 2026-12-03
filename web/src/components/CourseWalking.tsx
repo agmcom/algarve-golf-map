@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/Link'
 import { withUtm } from '@/lib/utm'
 import { WALKING_LAST_CHECKED, type WalkingInfo, type WalkLevel } from '@/data/walking'
 
