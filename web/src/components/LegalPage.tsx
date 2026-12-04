@@ -1,7 +1,7 @@
 import Link from '@/components/Link'
 import { SiteHeader } from './SiteHeader'
 
-// Shared shell for the legal pages (privacy policy, terms of use).
+// Shared shell for the legal pages (privacy policy, terms of use) and About us.
 
 const BASE = 'https://www.algarvegolfmap.com'
 
@@ -24,7 +24,7 @@ export function LegalH2({ children }: { children: React.ReactNode }) {
 export function LegalPage({ title, path, updated, children }: {
   title: string
   path: string
-  updated: string
+  updated?: string
   children: React.ReactNode
 }) {
   const breadcrumbLd = {
@@ -52,7 +52,7 @@ export function LegalPage({ title, path, updated, children }: {
 
         <div className="course-directory__header" style={{ marginTop: 16 }}>
           <h1 className="course-directory__title">{title}</h1>
-          <p className="course-directory__subtitle">Last updated {updated}</p>
+          {updated && <p className="course-directory__subtitle">Last updated {updated}</p>}
         </div>
 
         {children}

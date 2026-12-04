@@ -11,6 +11,7 @@ const LINKS = [
   { href: '/golf-academies', label: 'Golf Academies in the Algarve' },
   { href: '/guide', label: 'Algarve Golf Guide' },
   { href: '/partners', label: 'Partner with us' },
+  { href: '/about', label: 'About us' },
 ]
 
 export function SiteFooter() {

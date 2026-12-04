@@ -146,6 +146,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     })),
     { url: `${BASE}/partners`, changeFrequency: 'monthly', priority: 0.4 },
+    { url: `${BASE}/about`, lastModified: new Date('2026-12-04'), changeFrequency: 'yearly', priority: 0.3 },
     { url: `${BASE}/privacy-policy`, lastModified: new Date('2026-12-01'), changeFrequency: 'yearly', priority: 0.1 },
     { url: `${BASE}/terms`, lastModified: new Date('2026-12-01'), changeFrequency: 'yearly', priority: 0.1 },
     { url: `${BASE}/cookie-policy`, lastModified: new Date('2026-12-01'), changeFrequency: 'yearly', priority: 0.1 },
