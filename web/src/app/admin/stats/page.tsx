@@ -5,8 +5,8 @@ import { supabaseAdmin } from '@/lib/supabase-admin'
 // deploy time and the numbers stay frozen until the next deploy.
 export const dynamic = 'force-dynamic'
 
-// The site-wide tracker (SiteTracker) started on this date. Before it, only the home
-// page and course pages were counted.
+// The site-wide tracker (SiteTracker) started on this date and all older rows were
+// deleted then (backup: research/backups/2026-12-09-stats-reset).
 const ALL_PAGES_SINCE = '9 Dec 2026'
 
 // Supabase returns at most 1,000 rows per request, so read in pages until done.
@@ -194,8 +194,8 @@ export default async function AdminStatsPage(
           </div>
         </div>
         <p style={{ fontSize: 13, color: '#777', margin: '0 0 28px' }}>
-          Our own counter: counts every visitor, with or without cookie consent (bots excluded). Every page has been
-          counted since {ALL_PAGES_SINCE}; before that only the home page and course pages were counted.
+          Our own counter: counts every visitor on every page, with or without cookie consent (bots excluded).
+          Counting since {ALL_PAGES_SINCE} (all earlier data was reset).
         </p>
 
         {/* Summary cards */}
