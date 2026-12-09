@@ -69,6 +69,21 @@ function sectionOf(url: string): string {
   return SECTION_BY_FIRST[parts[0]] ?? 'Other pages'
 }
 
+const ALL_SECTIONS = [
+  'Home (map)',
+  'Course pages',
+  'Course sub-pages (green fees, scorecard…)',
+  'Course lists',
+  'Guide',
+  'Hotels',
+  'Golf resorts',
+  'Golf academies',
+  'Shops & club rental',
+  'Driving ranges',
+  'Golf near towns',
+  'Other pages',
+]
+
 const FILTER_LABELS: Record<string, string> = {
   faro_30: 'Faro airport: under 30 min',
   faro_60: 'Faro airport: under 1 hour',
@@ -129,6 +144,10 @@ async function getStats() {
 
   const total = group(pageViews, () => 'total')[0]?.[1] ?? { today: 0, d7: 0, d30: 0, all: 0 }
   const sections = group(pageViews, r => sectionOf(toUrl(r.page, r.slug)))
+  // Show every section, even with no visits yet (e.g. right after tracking started)
+  for (const name of ALL_SECTIONS) {
+    if (!sections.some(([k]) => k === name)) sections.push([name, { today: 0, d7: 0, d30: 0, all: 0 }])
+  }
   const urls = group(pageViews, r => toUrl(r.page, r.slug))
   const filters = group(filterEvents, r => (r.filter_key === 'test' ? null : FILTER_LABELS[r.filter_key] ?? r.filter_key))
   const filterTotal = group(filterEvents, r => (r.filter_key === 'test' ? null : 'total'))[0]?.[1] ?? { today: 0, d7: 0, d30: 0, all: 0 }
@@ -136,8 +155,32 @@ async function getStats() {
   return { total, sections, urls, filters, filterTotal }
 }
 
-export default async function AdminStatsPage() {
+const PER_PAGE_OPTIONS = [20, 100]
+
+export default async function AdminStatsPage(
+  { searchParams }: { searchParams: Promise<{ section?: string; per?: string; page?: string }> }
+) {
+  const params = await searchParams
   const { total, sections, urls, filters, filterTotal } = await getStats()
+
+  // URL table: optional section filter + pagination, all in the query string
+  const section = params.section && ALL_SECTIONS.includes(params.section) ? params.section : null
+  const per = PER_PAGE_OPTIONS.includes(Number(params.per)) ? Number(params.per) : 20
+  const shown = section ? urls.filter(([url]) => sectionOf(url) === section) : urls
+  const pages = Math.max(1, Math.ceil(shown.length / per))
+  const page = Math.min(pages, Math.max(1, Number(params.page) || 1))
+  const pageRows = shown.slice((page - 1) * per, page * per)
+  const href = (o: { section?: string | null; per?: number; page?: number }) => {
+    const q = new URLSearchParams()
+    const sec = o.section === undefined ? section : o.section
+    if (sec) q.set('section', sec)
+    const pp = o.per ?? per
+    if (pp !== 20) q.set('per', String(pp))
+    const pg = o.page ?? 1
+    if (pg > 1) q.set('page', String(pg))
+    const qs = q.toString()
+    return `/admin/stats${qs ? `?${qs}` : ''}#urls`
+  }
 
   return (
     <div style={{ minHeight: '100vh', background: '#f5f5f5', fontFamily: 'system-ui, sans-serif', padding: '40px 48px' }}>
@@ -164,11 +207,33 @@ export default async function AdminStatsPage() {
         </div>
 
         <Panel title="Page views by section">
-          <CountsTable rows={sections} />
+          <CountsTable rows={sections} linkFor={name => href({ section: name, page: 1 })} />
         </Panel>
 
-        <Panel title={`Page views by URL (${urls.length})`}>
-          <CountsTable rows={urls} link />
+        <div id="urls" />
+        <Panel title={`Page views by URL${section ? ` — ${section}` : ''} (${shown.length})`}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+            {[null, ...ALL_SECTIONS].map(name => (
+              <Chip key={name ?? 'all'} href={href({ section: name, page: 1 })} active={section === name}>
+                {name ?? 'All sections'}
+              </Chip>
+            ))}
+          </div>
+          <CountsTable rows={pageRows} external />
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 16, fontSize: 13, color: '#666' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              Show
+              {PER_PAGE_OPTIONS.map(n => (
+                <Chip key={n} href={href({ per: n, page: 1 })} active={per === n}>{n}</Chip>
+              ))}
+              per page
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              {page > 1 ? <Chip href={href({ page: page - 1 })}>← Previous</Chip> : null}
+              <span>Page {page} of {pages}</span>
+              {page < pages ? <Chip href={href({ page: page + 1 })}>Next →</Chip> : null}
+            </div>
+          </div>
         </Panel>
 
         <Panel title={`Filter use on the map (${filterTotal.d30} in 30 days, ${filterTotal.all} all time)`}>
@@ -190,7 +255,23 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
   )
 }
 
-function CountsTable({ rows, link = false }: { rows: [string, Counts][]; link?: boolean }) {
+function Chip({ href, active = false, children }: { href: string; active?: boolean; children: React.ReactNode }) {
+  return (
+    <Link href={href} scroll={false} style={{
+      fontSize: 12, padding: '5px 10px', borderRadius: 999, textDecoration: 'none', whiteSpace: 'nowrap',
+      border: `1px solid ${active ? '#2B6090' : '#ddd'}`,
+      background: active ? '#2B6090' : '#fff', color: active ? '#fff' : '#444', fontWeight: 500,
+    }}>
+      {children}
+    </Link>
+  )
+}
+
+function CountsTable({ rows, external = false, linkFor }: {
+  rows: [string, Counts][]
+  external?: boolean
+  linkFor?: (label: string) => string
+}) {
   if (rows.length === 0) return <p style={{ color: '#999', fontSize: 13 }}>No data yet</p>
   return (
     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -207,8 +288,10 @@ function CountsTable({ rows, link = false }: { rows: [string, Counts][]; link?: 
         {rows.map(([label, c]) => (
           <tr key={label} style={{ borderBottom: '1px solid #f3f3f3' }}>
             <td style={{ padding: '8px 0', fontSize: 13, color: '#333', wordBreak: 'break-all' }}>
-              {link ? (
+              {external ? (
                 <a href={label} target="_blank" rel="noreferrer" style={{ color: '#2B6090', textDecoration: 'none' }}>{label}</a>
+              ) : linkFor ? (
+                <Link href={linkFor(label)} scroll={false} style={{ color: '#2B6090', textDecoration: 'none' }}>{label}</Link>
               ) : label}
             </td>
             <td style={NUM}>{c.today}</td>
