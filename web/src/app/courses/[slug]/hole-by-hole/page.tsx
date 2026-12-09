@@ -10,7 +10,6 @@ import { SCORECARDS, type Scorecard, type ScorecardHole } from '@/data/scorecard
 import { COURSE_RATINGS } from '@/data/course-ratings'
 import { longestTee, teeSwatch, fmtNum, parCounts } from '@/lib/scorecard'
 import { HoleVideo } from '@/components/HoleVideo'
-import { PageViewTracker } from '@/components/PageViewTracker'
 import { SiteHeader } from '@/components/SiteHeader'
 import { ShareButtons } from '@/components/ShareButtons'
 import type { Course } from '@/types/database'
@@ -180,7 +179,6 @@ export default async function HoleByHolePage(
 
   return (
     <>
-      <PageViewTracker page="hole_by_hole" slug={slug} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/<\//g, '<\\/') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd).replace(/<\//g, '<\\/') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleLd).replace(/<\//g, '<\\/') }} />

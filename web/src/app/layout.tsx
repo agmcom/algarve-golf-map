@@ -3,6 +3,7 @@ import { Figtree } from 'next/font/google'
 import Script from 'next/script'
 import { SiteFooter } from '@/components/SiteFooter'
 import { CookieBanner } from '@/components/CookieBanner'
+import { SiteTracker } from '@/components/SiteTracker'
 import './globals.css'
 
 const figtree = Figtree({
@@ -94,6 +95,7 @@ export default function RootLayout({
         {children}
         <SiteFooter />
         <CookieBanner />
+        <SiteTracker />
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-95WX0L3Z7W"
           strategy="afterInteractive"

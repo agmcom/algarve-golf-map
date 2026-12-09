@@ -28,7 +28,6 @@ import { TeeTimeButtons } from '@/components/TeeTimeButtons'
 import { CourseStatusNotice } from '@/components/CourseStatusNotice'
 import { getCourseStatus, isUnbookable } from '@/data/course-status'
 import { CourseMapImage } from '@/components/CourseMapImage'
-import { PageViewTracker } from '@/components/PageViewTracker'
 import { CourseNav } from '@/components/CourseNav'
 import { SiteHeader } from '@/components/SiteHeader'
 import { ShareButtons } from '@/components/ShareButtons'
@@ -272,7 +271,6 @@ export default async function CoursePage(
 
   return (
     <>
-      <PageViewTracker page="course" slug={slug} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/<\//g, '<\\/') }}

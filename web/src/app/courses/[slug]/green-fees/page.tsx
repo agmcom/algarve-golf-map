@@ -9,7 +9,6 @@ import { pickTitle, pickDescription, withSiteName, shortTown } from '@/lib/seo'
 import { CoursePriceTable } from '@/components/CoursePriceTable'
 import { applyBuggyFacts, buggyFaqAnswer, buggySentence } from '@/data/buggies'
 import { TeeTimeButtons } from '@/components/TeeTimeButtons'
-import { PageViewTracker } from '@/components/PageViewTracker'
 import { SiteHeader } from '@/components/SiteHeader'
 import { ShareButtons } from '@/components/ShareButtons'
 import { townSlug } from '@/lib/towns'
@@ -290,7 +289,6 @@ export default async function GreenFeesPage(
 
   return (
     <>
-      <PageViewTracker page="green-fees" slug={slug} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/<\//g, '<\\/') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(courseOfferLd).replace(/<\//g, '<\\/') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd).replace(/<\//g, '<\\/') }} />

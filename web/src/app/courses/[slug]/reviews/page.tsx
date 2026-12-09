@@ -11,7 +11,6 @@ import {
 } from '@/lib/reviews'
 import { ReviewStars } from '@/components/ReviewStars'
 import { ReviewCard } from '@/components/ReviewCard'
-import { PageViewTracker } from '@/components/PageViewTracker'
 import { SiteHeader } from '@/components/SiteHeader'
 import { townSlug } from '@/lib/towns'
 import { pickDescription, shortTown } from '@/lib/seo'
@@ -155,7 +154,6 @@ export default async function CourseReviewsPage(
 
   return (
     <>
-      <PageViewTracker page="reviews" slug={slug} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/<\//g, '<\\/') }} />
       {reviewsLd && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(reviewsLd).replace(/<\//g, '<\\/') }} />

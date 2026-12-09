@@ -1,46 +1,148 @@
 import Link from '@/components/Link'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 
+// Admin data must be read on every visit. Without this, Next builds the page once at
+// deploy time and the numbers stay frozen until the next deploy.
+export const dynamic = 'force-dynamic'
+
+// The site-wide tracker (SiteTracker) started on this date. Before it, only the home
+// page and course pages were counted.
+const ALL_PAGES_SINCE = '9 Dec 2026'
+
+// Supabase returns at most 1,000 rows per request, so read in pages until done.
+async function fetchAll<T>(table: string, columns: string): Promise<T[]> {
+  const rows: T[] = []
+  const PAGE = 1000
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabaseAdmin
+      .from(table)
+      .select(columns)
+      .order('created_at', { ascending: false })
+      .range(from, from + PAGE - 1)
+    if (error || !data) break
+    rows.push(...(data as T[]))
+    if (data.length < PAGE) break
+  }
+  return rows
+}
+
+// Old rows (before the site-wide tracker) stored a page name + course slug.
+const OLD_COURSE_SUBPAGES: Record<string, string> = {
+  'green-fees': 'green-fees',
+  'slope-rating': 'slope-rating',
+  scorecard: 'scorecard',
+  reviews: 'reviews',
+  hole_by_hole: 'hole-by-hole',
+  practice_facilities: 'practice-facilities',
+  driving_range: 'driving-range',
+}
+
+function toUrl(page: string, slug: string | null): string {
+  if (page.startsWith('/')) return page.length > 1 ? page.replace(/\/$/, '') : page
+  if (page === 'home') return '/'
+  if (page === 'course' && slug) return `/courses/${slug}`
+  if (OLD_COURSE_SUBPAGES[page] && slug) return `/courses/${slug}/${OLD_COURSE_SUBPAGES[page]}`
+  return slug ? `/${page}/${slug}` : `/${page}`
+}
+
+const SECTION_BY_FIRST: Record<string, string> = {
+  guide: 'Guide',
+  hotels: 'Hotels',
+  'golf-resorts': 'Golf resorts',
+  'golf-academies': 'Golf academies',
+  shops: 'Shops & club rental',
+  'club-rental': 'Shops & club rental',
+  'driving-ranges': 'Driving ranges',
+  'algarve-9-hole-courses': 'Course lists',
+  'algarve-golf-courses-map-pdf': 'Course lists',
+}
+
+function sectionOf(url: string): string {
+  if (url === '/') return 'Home (map)'
+  const parts = url.split('/').filter(Boolean)
+  if (parts[0] === 'courses') {
+    if (parts.length === 1) return 'Course lists'
+    if (parts.length === 2) return 'Course pages'
+    return 'Course sub-pages (green fees, scorecard…)'
+  }
+  if (parts.length === 2 && parts[1] === 'golf-courses') return 'Golf near towns'
+  return SECTION_BY_FIRST[parts[0]] ?? 'Other pages'
+}
+
+const FILTER_LABELS: Record<string, string> = {
+  faro_30: 'Faro airport: under 30 min',
+  faro_60: 'Faro airport: under 1 hour',
+  faro_90: 'Faro airport: under 1h 30min',
+  easy: 'Easy (slope < 120)',
+  moderate: 'Moderate (120–130)',
+  challenging: 'Challenging (> 130)',
+  onsite_hotel: 'On-site hotel',
+  ocean_view: 'Ocean view',
+  under_100: 'Under €100',
+  under_150: 'Under €150',
+  clubs_rental: 'Clubs rental',
+  holes_9: '9 holes',
+  holes_18: '18 holes',
+  holes_27: '27 holes',
+  signature: 'Signature',
+  driving_range: 'Driving range',
+  putting_green: 'Putting green',
+  golf_academy: 'Golf academy',
+  restaurant: 'Restaurant',
+  caddie: 'Caddie service',
+  golf_shops: 'Golf shops',
+  pro_shop: 'Pro shop',
+  hcp_men: "Men's handicap",
+  hcp_ladies: "Ladies' handicap",
+}
+
+type Counts = { today: number; d7: number; d30: number; all: number }
+
+function group<T extends { created_at: string }>(rows: T[], keyOf: (r: T) => string | null) {
+  const now = Date.now()
+  const todayPT = dayPT(new Date())
+  const g: Record<string, Counts> = {}
+  for (const r of rows) {
+    const k = keyOf(r)
+    if (k == null) continue
+    const c = (g[k] ??= { today: 0, d7: 0, d30: 0, all: 0 })
+    const d = new Date(r.created_at)
+    const age = now - d.getTime()
+    c.all++
+    if (age <= 30 * 864e5) c.d30++
+    if (age <= 7 * 864e5) c.d7++
+    if (dayPT(d) === todayPT) c.today++
+  }
+  return Object.entries(g).sort((a, b) => b[1].d30 - a[1].d30 || b[1].all - a[1].all)
+}
+
+// Calendar day in Portugal time, not UTC
+function dayPT(d: Date) {
+  return d.toLocaleDateString('en-CA', { timeZone: 'Europe/Lisbon' })
+}
+
 async function getStats() {
-  const [pvRes, feRes] = await Promise.all([
-    supabaseAdmin.from('page_views').select('page, slug, created_at').order('created_at', { ascending: false }).limit(5000),
-    supabaseAdmin.from('filter_events').select('filter_key, filter_value, created_at').order('created_at', { ascending: false }).limit(5000),
+  const [pageViews, filterEvents] = await Promise.all([
+    fetchAll<{ page: string; slug: string | null; created_at: string }>('page_views', 'page, slug, created_at'),
+    fetchAll<{ filter_key: string; filter_value: string | null; created_at: string }>('filter_events', 'filter_key, filter_value, created_at'),
   ])
 
-  const pageViews: { page: string; slug: string | null; created_at: string }[] = pvRes.data ?? []
-  const filterEvents: { filter_key: string; filter_value: string | null; created_at: string }[] = feRes.data ?? []
+  const total = group(pageViews, () => 'total')[0]?.[1] ?? { today: 0, d7: 0, d30: 0, all: 0 }
+  const sections = group(pageViews, r => sectionOf(toUrl(r.page, r.slug)))
+  const urls = group(pageViews, r => toUrl(r.page, r.slug))
+  const filters = group(filterEvents, r => (r.filter_key === 'test' ? null : FILTER_LABELS[r.filter_key] ?? r.filter_key))
+  const filterTotal = group(filterEvents, r => (r.filter_key === 'test' ? null : 'total'))[0]?.[1] ?? { today: 0, d7: 0, d30: 0, all: 0 }
 
-  // Group page views
-  const pvGroups: Record<string, number> = {}
-  for (const row of pageViews) {
-    const key = row.slug ? `${row.page}/${row.slug}` : row.page
-    pvGroups[key] = (pvGroups[key] ?? 0) + 1
-  }
-  const pvSorted = Object.entries(pvGroups).sort((a, b) => b[1] - a[1])
-
-  // Group filter events
-  const feGroups: Record<string, number> = {}
-  for (const row of filterEvents) {
-    const key = row.filter_value ? `${row.filter_key}: ${row.filter_value}` : row.filter_key
-    feGroups[key] = (feGroups[key] ?? 0) + 1
-  }
-  const feSorted = Object.entries(feGroups).sort((a, b) => b[1] - a[1])
-
-  // Totals and today
-  const today = new Date().toISOString().slice(0, 10)
-  const pvToday = pageViews.filter(r => r.created_at.slice(0, 10) === today).length
-  const pvTotal = pageViews.length
-
-  return { pvSorted, feSorted, pvToday, pvTotal, filterTotal: filterEvents.length }
+  return { total, sections, urls, filters, filterTotal }
 }
 
 export default async function AdminStatsPage() {
-  const { pvSorted, feSorted, pvToday, pvTotal, filterTotal } = await getStats()
+  const { total, sections, urls, filters, filterTotal } = await getStats()
 
   return (
     <div style={{ minHeight: '100vh', background: '#f5f5f5', fontFamily: 'system-ui, sans-serif', padding: '40px 48px' }}>
-      <div style={{ maxWidth: 900, margin: '0 auto' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 32 }}>
+      <div style={{ maxWidth: 1100, margin: '0 auto' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
           <h1 style={{ fontSize: 24, fontWeight: 700, color: '#111', margin: 0 }}>Statistics</h1>
           <div style={{ display: 'flex', gap: 12 }}>
             <Link href="/admin/courses" style={{ fontSize: 13, color: '#2B6090', textDecoration: 'none', fontWeight: 500 }}>Courses</Link>
@@ -48,59 +150,75 @@ export default async function AdminStatsPage() {
             <Link href="/admin/reviews" style={{ fontSize: 13, color: '#2B6090', textDecoration: 'none', fontWeight: 500 }}>Reviews</Link>
           </div>
         </div>
+        <p style={{ fontSize: 13, color: '#777', margin: '0 0 28px' }}>
+          Our own counter: counts every visitor, with or without cookie consent (bots excluded). Every page has been
+          counted since {ALL_PAGES_SINCE}; before that only the home page and course pages were counted.
+        </p>
 
         {/* Summary cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: 32 }}>
-          <StatCard label="Page views today" value={pvToday} />
-          <StatCard label="Page views total" value={pvTotal} />
-          <StatCard label="Filter uses total" value={filterTotal} />
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 32 }}>
+          <StatCard label="Page views today" value={total.today} />
+          <StatCard label="Last 7 days" value={total.d7} />
+          <StatCard label="Last 30 days" value={total.d30} />
+          <StatCard label="All time" value={total.all} />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
-          {/* Page views */}
-          <div style={{ background: '#fff', border: '1px solid #e8e8e8', borderRadius: 16, padding: 24 }}>
-            <h2 style={{ fontSize: 14, fontWeight: 700, color: '#111', margin: '0 0 16px', textTransform: 'uppercase', letterSpacing: '.06em' }}>
-              Page views
-            </h2>
-            {pvSorted.length === 0 ? (
-              <p style={{ color: '#999', fontSize: 13 }}>No data yet</p>
-            ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <tbody>
-                  {pvSorted.map(([page, count]) => (
-                    <tr key={page} style={{ borderBottom: '1px solid #f3f3f3' }}>
-                      <td style={{ padding: '8px 0', fontSize: 13, color: '#333' }}>{page}</td>
-                      <td style={{ padding: '8px 0', fontSize: 13, color: '#111', fontWeight: 600, textAlign: 'right' }}>{count}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
+        <Panel title="Page views by section">
+          <CountsTable rows={sections} />
+        </Panel>
 
-          {/* Filter events */}
-          <div style={{ background: '#fff', border: '1px solid #e8e8e8', borderRadius: 16, padding: 24 }}>
-            <h2 style={{ fontSize: 14, fontWeight: 700, color: '#111', margin: '0 0 16px', textTransform: 'uppercase', letterSpacing: '.06em' }}>
-              Most used filters
-            </h2>
-            {feSorted.length === 0 ? (
-              <p style={{ color: '#999', fontSize: 13 }}>No data yet</p>
-            ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <tbody>
-                  {feSorted.map(([filter, count]) => (
-                    <tr key={filter} style={{ borderBottom: '1px solid #f3f3f3' }}>
-                      <td style={{ padding: '8px 0', fontSize: 13, color: '#333' }}>{filter}</td>
-                      <td style={{ padding: '8px 0', fontSize: 13, color: '#111', fontWeight: 600, textAlign: 'right' }}>{count}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-        </div>
+        <Panel title={`Page views by URL (${urls.length})`}>
+          <CountsTable rows={urls} link />
+        </Panel>
+
+        <Panel title={`Filter use on the map (${filterTotal.d30} in 30 days, ${filterTotal.all} all time)`}>
+          <CountsTable rows={filters} />
+        </Panel>
       </div>
     </div>
+  )
+}
+
+function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div style={{ background: '#fff', border: '1px solid #e8e8e8', borderRadius: 16, padding: 24, marginBottom: 24 }}>
+      <h2 style={{ fontSize: 14, fontWeight: 700, color: '#111', margin: '0 0 16px', textTransform: 'uppercase', letterSpacing: '.06em' }}>
+        {title}
+      </h2>
+      {children}
+    </div>
+  )
+}
+
+function CountsTable({ rows, link = false }: { rows: [string, Counts][]; link?: boolean }) {
+  if (rows.length === 0) return <p style={{ color: '#999', fontSize: 13 }}>No data yet</p>
+  return (
+    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+      <thead>
+        <tr>
+          <th style={TH}></th>
+          <th style={{ ...TH, textAlign: 'right' }}>Today</th>
+          <th style={{ ...TH, textAlign: 'right' }}>7 days</th>
+          <th style={{ ...TH, textAlign: 'right' }}>30 days</th>
+          <th style={{ ...TH, textAlign: 'right' }}>All</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([label, c]) => (
+          <tr key={label} style={{ borderBottom: '1px solid #f3f3f3' }}>
+            <td style={{ padding: '8px 0', fontSize: 13, color: '#333', wordBreak: 'break-all' }}>
+              {link ? (
+                <a href={label} target="_blank" rel="noreferrer" style={{ color: '#2B6090', textDecoration: 'none' }}>{label}</a>
+              ) : label}
+            </td>
+            <td style={NUM}>{c.today}</td>
+            <td style={NUM}>{c.d7}</td>
+            <td style={{ ...NUM, fontWeight: 600, color: '#111' }}>{c.d30}</td>
+            <td style={NUM}>{c.all}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }
 
@@ -112,3 +230,6 @@ function StatCard({ label, value }: { label: string; value: number }) {
     </div>
   )
 }
+
+const TH = { fontSize: 11, color: '#888', fontWeight: 600, textTransform: 'uppercase' as const, letterSpacing: '.04em', padding: '0 0 8px', textAlign: 'left' as const }
+const NUM = { padding: '8px 0 8px 16px', fontSize: 13, color: '#666', textAlign: 'right' as const, whiteSpace: 'nowrap' as const }

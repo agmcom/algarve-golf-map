@@ -12,7 +12,6 @@ import {
 } from '@/data/course-ratings'
 import { CourseHandicapCalculator } from '@/components/CourseHandicapCalculator'
 import { SCORECARDS } from '@/data/scorecards'
-import { PageViewTracker } from '@/components/PageViewTracker'
 import { SiteHeader } from '@/components/SiteHeader'
 import { ShareButtons } from '@/components/ShareButtons'
 import type { Course } from '@/types/database'
@@ -170,7 +169,6 @@ export default async function SlopeRatingPage(
 
   return (
     <>
-      <PageViewTracker page="slope-rating" slug={slug} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/<\//g, '<\\/') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd).replace(/<\//g, '<\\/') }} />
 

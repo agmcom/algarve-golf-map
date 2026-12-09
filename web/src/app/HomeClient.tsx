@@ -2,7 +2,7 @@
 
 import { useState, useRef, useCallback, useMemo, useEffect } from 'react'
 import { BedDouble } from 'lucide-react'
-import { trackPageView, trackFilter } from '@/lib/analytics'
+import { trackFilter } from '@/lib/analytics'
 import { faroDistance } from '@/lib/distance'
 import { MapView, type MapViewHandle } from '@/components/MapView'
 import { TopBar } from '@/components/TopBar'
@@ -148,7 +148,6 @@ export function HomeClient({ courses, hotels, shops, airports }: HomeClientProps
   const carouselRef = useRef<BottomCarouselHandle | null>(null)
   const [isMobile, setIsMobile] = useState(false)
 
-  useEffect(() => { trackPageView('home') }, [])
   useEffect(() => {
     const fn = () => setIsMobile(window.innerWidth < 640)
     fn()
@@ -326,8 +325,8 @@ export function HomeClient({ courses, hotels, shops, airports }: HomeClientProps
           onClearFilters={handleClearFilters}
           hcpMen={hcpMen}
           hcpLadies={hcpLadies}
-          onSetHcpMen={setHcpMen}
-          onSetHcpLadies={setHcpLadies}
+          onSetHcpMen={v => { if (v != null && hcpMen == null) trackFilter('hcp_men'); setHcpMen(v) }}
+          onSetHcpLadies={v => { if (v != null && hcpLadies == null) trackFilter('hcp_ladies'); setHcpLadies(v) }}
           showTop10={showTop10}
           rightSlot={
             <>

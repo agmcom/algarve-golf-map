@@ -9,7 +9,6 @@ import { withUtm } from '@/lib/utm'
 import { PRACTICE_GROUNDS, PRACTICE_LAST_CHECKED_LABEL, getPracticeGround, practicePageHref, type PracticeGround } from '@/data/practice'
 import { MOCK_COURSES } from '@/data/courses'
 import { getAcademy } from '@/data/academies'
-import { PageViewTracker } from '@/components/PageViewTracker'
 import { SiteHeader } from '@/components/SiteHeader'
 import { ShareButtons } from '@/components/ShareButtons'
 import type { Course } from '@/types/database'
@@ -141,7 +140,6 @@ export default async function PracticeFacilitiesPage(
 
   return (
     <>
-      <PageViewTracker page="practice_facilities" slug={slug} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/<\//g, '<\\/') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd).replace(/<\//g, '<\\/') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(placeLd).replace(/<\//g, '<\\/') }} />

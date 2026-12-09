@@ -13,7 +13,6 @@ import {
   isSingle18, isNine, loopPairs, teeLength, teeSwatch, toYards, fmtNum,
 } from '@/lib/scorecard'
 import { ScorecardTable } from '@/components/ScorecardTable'
-import { PageViewTracker } from '@/components/PageViewTracker'
 import { SiteHeader } from '@/components/SiteHeader'
 import { ShareButtons } from '@/components/ShareButtons'
 import type { Course } from '@/types/database'
@@ -208,7 +207,6 @@ export default async function ScorecardPage(
 
   return (
     <>
-      <PageViewTracker page="scorecard" slug={slug} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/<\//g, '<\\/') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd).replace(/<\//g, '<\\/') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(datasetLd).replace(/<\//g, '<\\/') }} />
