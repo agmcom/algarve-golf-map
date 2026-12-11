@@ -9,6 +9,7 @@ import type { Course, Hotel, Shop } from '@/types/database'
 import { pickTitle, pickDescription, withSiteName, shortTown } from '@/lib/seo'
 import { PartnerPrompt } from '@/components/PartnerPrompt'
 import { img } from '@/lib/img'
+import { hotelAffiliateUrl } from '@/lib/affiliate'
 
 const BASE = 'https://www.algarvegolfmap.com'
 
@@ -246,7 +247,7 @@ export default async function HotelPage({
             <div style={{ padding: '16px 22px', display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
               {hotel.booking_url && (
                 <a
-                  href={hotel.booking_url}
+                  href={hotelAffiliateUrl(hotel.booking_url, hotel)}
                   target="_blank"
                   rel="noopener noreferrer"
                   data-hotel-click="hotel_page"
@@ -378,7 +379,7 @@ export default async function HotelPage({
               Ready to book {hotel.name}?
             </div>
             <a
-              href={hotel.booking_url}
+              href={hotelAffiliateUrl(hotel.booking_url, hotel)}
               target="_blank"
               rel="noopener noreferrer"
               data-hotel-click="hotel_page_bottom"

@@ -142,6 +142,24 @@ export default function RootLayout({
               document.addEventListener('click', trackHotelClick, true);
               document.addEventListener('auxclick', function (e) { if (e.button === 1) trackHotelClick(e); }, true);
 
+              // Direct Stay22 hotel links (src/lib/affiliate.ts): add the current page to the campaign,
+              // so the Stay22 panel shows which page earned the click. Stores nothing. Links already
+              // rewritten by the Stay22 script (lmaID) carry their own page. Bubble phase on window:
+              // runs after the guide map pins copy their link's href, before the browser follows it.
+              function tagHotelLink(e) {
+                var a = e.target && e.target.closest && e.target.closest('a[href*="www.stay22.com/allez/"]');
+                if (!a) return;
+                try {
+                  var u = new URL(a.href);
+                  if (u.searchParams.has('lmaID')) return;
+                  var page = location.pathname.replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '') || 'home';
+                  u.searchParams.set('campaign', 'algarvegolfmap-' + page);
+                  a.href = u.toString();
+                } catch (err) {}
+              }
+              window.addEventListener('click', tagHotelLink);
+              window.addEventListener('auxclick', tagHotelLink);
+
               // Tee-time affiliate links (Golfscape) carry data-tee-time-click="<where on the site>".
               function trackTeeTimeClick(e) {
                 var a = e.target && e.target.closest && e.target.closest('a[data-tee-time-click]');

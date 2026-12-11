@@ -77,7 +77,7 @@ export default function CookiePolicyPage() {
 
         <div className="course-directory__header" style={{ marginTop: 16 }}>
           <h1 className="course-directory__title">{TITLE}</h1>
-          <p className="course-directory__subtitle">Last updated 1 December 2026</p>
+          <p className="course-directory__subtitle">Last updated 11 December 2026</p>
         </div>
 
         <p style={p}>
@@ -86,8 +86,8 @@ export default function CookiePolicyPage() {
         </p>
         <p style={p}>
           When you first visit, we ask before saving anything that isn&apos;t needed for the site to
-          work. Until you choose, Google Analytics and Google Ads run without cookies and Stay22
-          doesn&apos;t load at all. Rejecting cookies doesn&apos;t stop you using any part of the site.
+          work. Until you choose, Google Analytics and Google Ads run without cookies and Stay22&apos;s
+          script doesn&apos;t load at all. Rejecting cookies doesn&apos;t stop you using any part of the site.
         </p>
         <p style={{ ...p, fontWeight: 600 }}>
           You can change your choice at any time:{' '}
@@ -120,7 +120,8 @@ export default function CookiePolicyPage() {
 
         <h2 className="course-directory__town">Other websites</h2>
         <p style={{ ...p, marginTop: 0 }}>
-          When you click through to a hotel, tee-time, car hire or transfer site, or to a golf
+          When you click through to a hotel (our Booking.com and Expedia links pass through Stay22),
+          tee-time, car hire or transfer site, or to a golf
           course&apos;s own website, that site sets its own cookies under its own policy.
         </p>
 

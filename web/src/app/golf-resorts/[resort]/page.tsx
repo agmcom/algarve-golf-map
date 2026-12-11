@@ -10,6 +10,7 @@ import type { Course, Hotel } from '@/types/database'
 import { RESORT_PAGES } from '@/lib/resorts'
 import { TownMapClient } from '@/components/TownMapClient'
 import { img } from '@/lib/img'
+import { hotelAffiliateUrl } from '@/lib/affiliate'
 
 const BASE = 'https://www.algarvegolfmap.com'
 
@@ -246,7 +247,7 @@ export default async function ResortPage({
                   <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center', marginTop: 14 }}>
                     {hotel.booking_url && (
                       <a
-                        href={hotel.booking_url}
+                        href={hotelAffiliateUrl(hotel.booking_url, hotel)}
                         target="_blank"
                         rel="noopener noreferrer"
                         data-hotel-click="resort_page"

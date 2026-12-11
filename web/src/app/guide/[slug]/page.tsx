@@ -6,6 +6,7 @@ import { pickDescription, withSiteName } from '@/lib/seo'
 import { getGuidePostBySlug, getAllGuidePostSlugs, getCourseBySlug, getHotelBySlug, getShopBySlug, getRelatedGuidePosts } from '@/lib/queries'
 import type { GuideBlock, GuideCardRefType, GuideHotelBlock, GuidePost } from '@/types/database'
 import { CATEGORY_LABELS } from '@/lib/guideCategories'
+import { hotelAffiliateUrl } from '@/lib/affiliate'
 import { renderInlineText } from '@/lib/richText'
 import { SiteHeader } from '@/components/SiteHeader'
 import { SocialLinks } from '@/components/SocialLinks'
@@ -421,7 +422,7 @@ export default async function GuidePostPage(
                     course={{ name: mapCourse.name, slug: mapCourse.slug, lat: mapCourse.lat, lng: mapCourse.lng }}
                     extraCourses={extraMapCourses.map(c => ({ name: c.name, slug: c.slug, lat: c.lat, lng: c.lng }))}
                     hotels={hotelBlocks.map((h, j) => ({
-                      name: h.name, lat: h.lat, lng: h.lng, bookingUrl: h.bookingUrl,
+                      name: h.name, lat: h.lat, lng: h.lng, bookingUrl: hotelAffiliateUrl(h.bookingUrl, h),
                       ctaId: `hotel-cta-${j + 1}`,
                       sub: h.priceFrom != null ? `from ~€${h.priceFrom}` : (h.tier ?? ''),
                     }))}
@@ -614,7 +615,7 @@ function GuideHotelEntry({ hotel, n }: { hotel: GuideHotelBlock; n: number }) {
 
       <a
         id={`hotel-cta-${n}`}
-        href={hotel.bookingUrl}
+        href={hotelAffiliateUrl(hotel.bookingUrl, hotel)}
         target="_blank"
         rel="noopener noreferrer"
         data-hotel-click="guide_hotel_list"

@@ -21,7 +21,7 @@ const EMAIL = 'contact@algarvegolfmap.com'
 
 export default function PrivacyPolicyPage() {
   return (
-    <LegalPage title={TITLE} path="/privacy-policy" updated="1 December 2026">
+    <LegalPage title={TITLE} path="/privacy-policy" updated="11 December 2026">
       <p style={p}>
         This policy explains what personal data Algarve Golf Map collects, why, who else handles
         it and what rights you have. We collect as little as we can: you can use the whole site
@@ -102,7 +102,8 @@ export default function PrivacyPolicyPage() {
         Some links take you to hotel, tee-time, car hire or transfer websites, and we may earn a
         commission if you book. Anything you enter there, such as your name or payment details,
         goes to that company under its own privacy policy, not to us. Those companies may tell us
-        that a booking was made so they can pay our commission.
+        that a booking was made so they can pay our commission. Our Booking.com and Expedia hotel
+        links pass through Stay22, which records the click and which of our pages it came from.
       </p>
 
       <LegalH2>Who handles your data for us</LegalH2>
@@ -113,7 +114,7 @@ export default function PrivacyPolicyPage() {
         <li><strong>Resend</strong>: sends emails from the site, such as form messages and review confirmations.</li>
         <li><strong>Our email provider</strong>: receives the messages sent to {EMAIL}.</li>
         <li><strong>Mapbox</strong>: shows the interactive maps.</li>
-        <li><strong>Google</strong> (Analytics and Ads) and <strong>Stay22</strong>: only with your consent, as explained in the <a href="/cookie-policy" style={a}>cookie policy</a>.</li>
+        <li><strong>Google</strong> (Analytics and Ads) and <strong>Stay22</strong>&apos;s script: only with your consent, as explained in the <a href="/cookie-policy" style={a}>cookie policy</a>.</li>
       </ul>
       <p style={p}>
         Some of these providers may handle data outside the European Economic Area or the UK. When

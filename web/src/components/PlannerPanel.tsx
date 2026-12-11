@@ -6,6 +6,7 @@ import { calculateZone, maxMinutesToCourses, minutesToCourse, timeToRadiusKm, ty
 import { getHotelsNear } from '@/lib/queries'
 import type { Course, Hotel } from '@/types/database'
 import { TYPE_LABEL, bookingUrl, countByTypeGroup, typeGroupOf, type HotelTypeGroup } from '@/lib/hotels'
+import { hotelAffiliateUrl } from '@/lib/affiliate'
 import { HotelRating, OnsiteBadge, ServiceChips } from './HotelCard'
 import { HotelTypeFilter } from './HotelTypeFilter'
 
@@ -275,7 +276,7 @@ function Results({ result, maxMinutes, onHotels, focusedHotelId, onFocusHotel }:
         )}
 
         <a
-          href={`https://www.booking.com/searchresults.html?latitude=${result.center[1]}&longitude=${result.center[0]}&radius=20&order=popularity&utm_source=algarvegolfmap.com`}
+          href={hotelAffiliateUrl(`https://www.booking.com/searchresults.html?latitude=${result.center[1]}&longitude=${result.center[0]}&radius=20&order=popularity`)}
           target="_blank"
           rel="noopener noreferrer"
           data-hotel-click="find_your_base_search"

@@ -1,4 +1,5 @@
 import type { AccommodationType, Hotel, HotelService, HotelServiceKey } from '@/types/database'
+import { hotelAffiliateUrl } from '@/lib/affiliate'
 
 // ── Type filter groups ─────────────────────────────────────────────────────────
 // Shared by course pages and Find Your Base so both filter the same way.
@@ -103,9 +104,12 @@ export function displayTown(town: string | null | undefined): string | null {
 
 // ── Links & ratings ────────────────────────────────────────────────────────────
 
-export function bookingUrl(hotel: Pick<Hotel, 'name' | 'booking_url'>): string {
-  return hotel.booking_url
-    ?? `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(hotel.name + ' Algarve')}`
+export function bookingUrl(hotel: Pick<Hotel, 'name' | 'booking_url' | 'lat' | 'lng'>): string {
+  return hotelAffiliateUrl(
+    hotel.booking_url
+      ?? `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(hotel.name + ' Algarve')}`,
+    hotel,
+  )
 }
 
 export function formatReviewCount(n: number | null | undefined): string | null {

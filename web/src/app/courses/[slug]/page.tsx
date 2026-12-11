@@ -33,6 +33,7 @@ import { SiteHeader } from '@/components/SiteHeader'
 import { ShareButtons } from '@/components/ShareButtons'
 import { NearbyHotels } from '@/components/NearbyHotels'
 import { toHotelListItem } from '@/lib/hotels'
+import { hotelAffiliateUrl } from '@/lib/affiliate'
 import { handicapRule, handicapRuleLabel } from '@/lib/handicap'
 import { difficultyText } from '@/lib/difficulty'
 import { Goal, ShoppingBag, UtensilsCrossed, BedDouble, User, Store, PlaneLanding, Car, CarTaxiFront, Flag, Hash, Ruler, Award, Gauge, CircleDot, GraduationCap } from 'lucide-react'
@@ -482,7 +483,7 @@ export default async function CoursePage(
                   <h2 style={sectionTitle}>Nearby Hotels</h2>
                   <NearbyHotels hotels={hotels} onsiteHotelId={course.onsite_hotel_id ?? null} />
                   <a
-                    href={`https://www.booking.com/searchresults.html?ss=${encodeURIComponent('hotels near ' + course.name)}`}
+                    href={hotelAffiliateUrl(`https://www.booking.com/searchresults.html?ss=${encodeURIComponent('hotels near ' + course.name)}`, course)}
                     target="_blank"
                     rel="noopener noreferrer"
                     data-hotel-click="course_hotel_search"

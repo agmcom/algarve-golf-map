@@ -2,6 +2,8 @@
 // Bold text may contain links. Used by the admin block editor (live preview) and
 // the public guide article page, so both must stay in sync with this same parser.
 
+import { hotelAffiliateUrl } from '@/lib/affiliate'
+
 const INLINE_PATTERN = /\*\*(.+?)\*\*|\[(.+?)\]\((.+?)\)/g
 
 export function renderInlineText(text: string): React.ReactNode[] {
@@ -16,7 +18,7 @@ export function renderInlineText(text: string): React.ReactNode[] {
       parts.push(<strong key={key++}>{renderInlineText(match[1])}</strong>)
     } else {
       parts.push(
-        <a key={key++} href={match[3]} target="_blank" rel="noopener noreferrer" style={{ color: '#2B6090', textDecoration: 'underline' }}>
+        <a key={key++} href={hotelAffiliateUrl(match[3])} target="_blank" rel="noopener noreferrer" style={{ color: '#2B6090', textDecoration: 'underline' }}>
           {match[2]}
         </a>
       )
