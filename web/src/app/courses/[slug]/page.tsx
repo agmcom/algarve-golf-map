@@ -536,8 +536,8 @@ export default async function CoursePage(
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
                   {[
-                    { partner: 'economybookings', href: 'https://economybookings.tpo.li/Qf5waAWw', label: 'Compare car hire prices', icon: <Car size={14} strokeWidth={1.8} /> },
-                    { partner: 'gettransfer',     href: 'https://gettransfer.tpo.li/9bs77WsA',     label: 'Check transfer prices',   icon: <CarTaxiFront size={14} strokeWidth={1.8} /> },
+                    { partner: 'booking_cars', href: hotelAffiliateUrl('https://www.booking.com/cars'), label: 'Compare car hire prices', icon: <Car size={14} strokeWidth={1.8} /> },
+                    { partner: 'booking_taxi', href: hotelAffiliateUrl('https://www.booking.com/taxi'), label: 'Check transfer prices',   icon: <CarTaxiFront size={14} strokeWidth={1.8} /> },
                   ].map(l => (
                     <a
                       key={l.partner}

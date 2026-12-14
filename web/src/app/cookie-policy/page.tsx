@@ -120,8 +120,8 @@ export default function CookiePolicyPage() {
 
         <h2 className="course-directory__town">Other websites</h2>
         <p style={{ ...p, marginTop: 0 }}>
-          When you click through to a hotel (our Booking.com and Expedia links pass through Stay22),
-          tee-time, car hire or transfer site, or to a golf
+          When you click through to a hotel, car hire or transfer site (our Booking.com and Expedia
+          links pass through Stay22), a tee-time site, or to a golf
           course&apos;s own website, that site sets its own cookies under its own policy.
         </p>
 

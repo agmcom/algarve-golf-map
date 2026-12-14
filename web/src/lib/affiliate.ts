@@ -1,4 +1,5 @@
 // Hotel affiliate links (Stay22 "Allez": https://dev.stay22.com/docs/allez).
+// Also used for Booking.com car hire (booking.com/cars) and taxi/transfer (booking.com/taxi) links.
 //
 // Wraps a Booking.com / Expedia URL when the page is rendered, so the database and the guide
 // posts keep the plain hotel URL. Needs no script or cookie consent on our side.

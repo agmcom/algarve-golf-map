@@ -103,7 +103,7 @@ export default function PrivacyPolicyPage() {
         commission if you book. Anything you enter there, such as your name or payment details,
         goes to that company under its own privacy policy, not to us. Those companies may tell us
         that a booking was made so they can pay our commission. Our Booking.com and Expedia hotel
-        links pass through Stay22, which records the click and which of our pages it came from.
+        links, and our Booking.com car hire and transfer links, pass through Stay22, which records the click and which of our pages it came from.
       </p>
 
       <LegalH2>Who handles your data for us</LegalH2>
