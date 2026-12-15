@@ -2,8 +2,9 @@ import type { Metadata } from 'next'
 import { getCourses, getAirports } from '@/lib/queries'
 import { HomeClient } from './HomeClient'
 import { CourseDirectory } from '@/components/CourseDirectory'
+import type { Course } from '@/types/database'
 
-export const revalidate = 3600
+export const revalidate = 86400
 
 export async function generateMetadata(): Promise<Metadata> {
   const count = (await getCourses()).length
@@ -27,13 +28,26 @@ const websiteLd = {
   url: 'https://www.algarvegolfmap.com/',
 }
 
+// The map, panel and compare modal are client components, so every field passed to
+// HomeClient is shipped to the browser (and counted as Vercel ISR reads). Drop the
+// fields they never use; the full rows still go to the server-rendered CourseDirectory.
+function forMap(c: Course): Course {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { onsite_hotel, description, blurb, created_at, updated_at, course_map_url, email, ...rest } = c
+  const extra = rest as Record<string, unknown>
+  delete extra.location
+  const hero = c.photos?.find(p => p.is_hero)
+  return { ...rest, description: null, blurb: null, created_at: '', updated_at: '', course_map_url: null, email: null, photos: hero ? [hero] : [] } as Course
+}
+
 export default async function HomePage() {
   const [courses, airports] = await Promise.all([getCourses(), getAirports()])
+  const mapCourses = courses.map(forMap)
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteLd) }} />
       <div style={{ height: '100svh', position: 'relative' }}>
-        <HomeClient courses={courses} hotels={[]} shops={[]} airports={airports} />
+        <HomeClient courses={mapCourses} hotels={[]} shops={[]} airports={airports} />
       </div>
       <CourseDirectory courses={courses} />
     </>
