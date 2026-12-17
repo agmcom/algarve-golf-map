@@ -9,6 +9,7 @@ import { pickTitle, pickDescription, withSiteName, shortTown } from '@/lib/seo'
 import { summarizeReviews, sortReviews, MIN_REVIEWS_TO_INDEX } from '@/lib/reviews'
 import { ReviewStars } from '@/components/ReviewStars'
 import { ReviewCard } from '@/components/ReviewCard'
+import { ReviewPromptHero, ReviewPromptBar } from '@/components/ReviewPrompt'
 import { CoursePriceTable } from '@/components/CoursePriceTable'
 import { CourseBuggies } from '@/components/CourseBuggies'
 import { CourseWalking } from '@/components/CourseWalking'
@@ -280,6 +281,7 @@ export default async function CoursePage(
       <div style={{ minHeight: '100vh', background: '#f9f9f9', fontFamily: 'var(--font-body)' }}>
 
         <SiteHeader showBackToMap />
+        <ReviewPromptBar slug={slug} courseName={course.name} />
 
         {/* Hero */}
         <div style={{ position: 'relative', height: 420, background: '#d4e6c3', overflow: 'hidden' }}>
@@ -335,6 +337,7 @@ export default async function CoursePage(
                 </a>
               )}
             </div>
+            <ReviewPromptHero slug={slug} />
           </div>
         </div>
 

@@ -16,6 +16,7 @@ import { SiteHeader } from '@/components/SiteHeader'
 import { ShareButtons } from '@/components/ShareButtons'
 import type { Course } from '@/types/database'
 import { img, heroSrcSet } from '@/lib/img'
+import { ReviewPromptHero } from '@/components/ReviewPrompt'
 
 const SITE_URL = 'https://www.algarvegolfmap.com'
 const PEXELS_FALLBACK = 'https://images.pexels.com/photos/6048946/pexels-photo-6048946.jpeg?auto=compress&cs=tinysrgb&w=1400&h=600&fit=crop'
@@ -196,6 +197,7 @@ export default async function SlopeRatingPage(
             <div style={{ fontSize: 15, color: 'rgba(255,255,255,.85)', marginTop: 10 }}>
               📍 {course.town}, Algarve · {course.holes} holes{course.par != null ? `, par ${course.par}` : ''}
             </div>
+            <ReviewPromptHero slug={slug} source="slope_rating" />
           </div>
         </div>
 

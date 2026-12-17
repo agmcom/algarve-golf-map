@@ -562,3 +562,14 @@ body {
     display: block;
   }
 }
+
+/* "Played here? Rate it" bar on course pages — phones only (ReviewPromptBar) */
+.review-bar { display: none; }
+@media (max-width: 639px) {
+  .review-bar { display: flex; }
+}
+
+/* Elements hidden when a page is printed (e.g. the rating prompt on scorecards) */
+@media print {
+  .no-print { display: none !important; }
+}

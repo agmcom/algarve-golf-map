@@ -77,7 +77,7 @@ export async function POST(req: Request) {
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return bad('Please enter a valid email address.')
   if (country && !COUNTRIES.includes(country)) return bad('Invalid country.')
   if (title.length < 3 || title.length > 120) return bad('The title should be between 3 and 120 characters.')
-  if (body.length < 50) return bad('Please write at least 50 characters about your round.')
+  if (body.length < 20) return bad('Please write a sentence or two about your round (at least 20 characters).')
   if (body.length > 3000) return bad('Your review is too long (3,000 characters max).')
   if (b.consent !== true) return bad('Please accept the privacy notice.')
 

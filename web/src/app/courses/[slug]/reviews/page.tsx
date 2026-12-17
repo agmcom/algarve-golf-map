@@ -15,6 +15,7 @@ import { SiteHeader } from '@/components/SiteHeader'
 import { townSlug } from '@/lib/towns'
 import { pickDescription, shortTown } from '@/lib/seo'
 import { img, heroSrcSet } from '@/lib/img'
+import { ReviewPromptHero } from '@/components/ReviewPrompt'
 
 const SITE_URL = 'https://www.algarvegolfmap.com'
 const PEXELS_FALLBACK = 'https://images.pexels.com/photos/6048946/pexels-photo-6048946.jpeg?auto=compress&cs=tinysrgb&w=1400&h=600&fit=crop'
@@ -190,6 +191,7 @@ export default async function CourseReviewsPage(
                 <span>{course.town}, Algarve · {course.holes} holes{course.par != null ? `, par ${course.par}` : ''}</span>
               )}
             </div>
+            <ReviewPromptHero slug={slug} source="reviews_page" />
           </div>
         </div>
 

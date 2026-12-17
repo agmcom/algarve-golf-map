@@ -111,6 +111,17 @@ const FILTER_LABELS: Record<string, string> = {
   hcp_ladies: "Ladies' handicap",
 }
 
+// Where the "Played here? Rate it" stars sit (filter_events key review_cta_<key>)
+const REVIEW_CTA_SOURCES: [string, string][] = [
+  ['hero', 'course page, top'],
+  ['bar', 'course page, phone bar'],
+  ['slope_rating', 'slope rating page'],
+  ['green_fees', 'green fees page'],
+  ['scorecard', 'scorecard page'],
+  ['hole_by_hole', 'hole-by-hole page'],
+  ['reviews_page', 'reviews page'],
+]
+
 type Counts = { today: number; d7: number; d30: number; all: number }
 
 function group<T extends { created_at: string }>(rows: T[], keyOf: (r: T) => string | null) {
@@ -137,10 +148,29 @@ function dayPT(d: Date) {
 }
 
 async function getStats() {
-  const [pageViews, filterEvents] = await Promise.all([
+  const [pageViews, allEvents, reviewRows] = await Promise.all([
     fetchAll<{ page: string; slug: string | null; created_at: string }>('page_views', 'page, slug, created_at'),
     fetchAll<{ filter_key: string; filter_value: string | null; created_at: string }>('filter_events', 'filter_key, filter_value, created_at'),
+    fetchAll<{ status: string; created_at: string }>('course_reviews', 'status, created_at'),
   ])
+  // filter_events also holds the "Played here? Rate it" clicks (review_cta_*); keep them out of map filters.
+  const isReviewCta = (k: string) => k.startsWith('review_cta_')
+  const filterEvents = allEvents.filter(r => !isReviewCta(r.filter_key))
+
+  // Review funnel: clicks on the stars → form opened → submitted → confirmed by email → approved
+  const sum = (rows: [string, Counts][]) => rows.reduce<Counts>((a, [, c]) => ({
+    today: a.today + c.today, d7: a.d7 + c.d7, d30: a.d30 + c.d30, all: a.all + c.all,
+  }), { today: 0, d7: 0, d30: 0, all: 0 })
+  const zero: Counts = { today: 0, d7: 0, d30: 0, all: 0 }
+  const one = (rows: [string, Counts][]) => rows[0]?.[1] ?? zero
+  const reviewFunnel: [string, Counts][] = [
+    ...REVIEW_CTA_SOURCES.map(([key, where]): [string, Counts] =>
+      [`Clicked the stars — ${where}`, one(group(allEvents, r => (r.filter_key === `review_cta_${key}` ? 'x' : null)))]),
+    ['Opened the review form', sum(group(pageViews, r => (/\/reviews\/write$/.test(toUrl(r.page, r.slug)) ? 'x' : null)))],
+    ['Reviews sent', one(group(reviewRows, () => 'x'))],
+    ['Confirmed by email', one(group(reviewRows, r => (r.status === 'unverified' ? null : 'x')))],
+    ['Approved', one(group(reviewRows, r => (r.status === 'approved' ? 'x' : null)))],
+  ]
 
   const total = group(pageViews, () => 'total')[0]?.[1] ?? { today: 0, d7: 0, d30: 0, all: 0 }
   const sections = group(pageViews, r => sectionOf(toUrl(r.page, r.slug)))
@@ -152,7 +182,7 @@ async function getStats() {
   const filters = group(filterEvents, r => (r.filter_key === 'test' ? null : FILTER_LABELS[r.filter_key] ?? r.filter_key))
   const filterTotal = group(filterEvents, r => (r.filter_key === 'test' ? null : 'total'))[0]?.[1] ?? { today: 0, d7: 0, d30: 0, all: 0 }
 
-  return { total, sections, urls, filters, filterTotal }
+  return { total, sections, urls, filters, filterTotal, reviewFunnel }
 }
 
 const PER_PAGE_OPTIONS = [20, 100]
@@ -161,7 +191,7 @@ export default async function AdminStatsPage(
   { searchParams }: { searchParams: Promise<{ section?: string; per?: string; page?: string }> }
 ) {
   const params = await searchParams
-  const { total, sections, urls, filters, filterTotal } = await getStats()
+  const { total, sections, urls, filters, filterTotal, reviewFunnel } = await getStats()
 
   // URL table: optional section filter + pagination, all in the query string
   const section = params.section && ALL_SECTIONS.includes(params.section) ? params.section : null
@@ -234,6 +264,13 @@ export default async function AdminStatsPage(
               {page < pages ? <Chip href={href({ page: page + 1 })}>Next →</Chip> : null}
             </div>
           </div>
+        </Panel>
+
+        <Panel title="Review requests">
+          <p style={{ fontSize: 13, color: '#777', margin: '0 0 12px' }}>
+            From the &ldquo;Played here? Rate it&rdquo; stars to a published review. Reviews sent counts every submission, confirmed or not.
+          </p>
+          <CountsTable rows={reviewFunnel} />
         </Panel>
 
         <Panel title={`Filter use on the map (${filterTotal.d30} in 30 days, ${filterTotal.all} all time)`}>

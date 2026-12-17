@@ -14,6 +14,7 @@ import { SiteHeader } from '@/components/SiteHeader'
 import { ShareButtons } from '@/components/ShareButtons'
 import type { Course } from '@/types/database'
 import { img, heroSrcSet } from '@/lib/img'
+import { ReviewPromptHero } from '@/components/ReviewPrompt'
 
 const SITE_URL = 'https://www.algarvegolfmap.com'
 const PEXELS_FALLBACK = 'https://images.pexels.com/photos/6048946/pexels-photo-6048946.jpeg?auto=compress&cs=tinysrgb&w=1400&h=600&fit=crop'
@@ -220,6 +221,7 @@ export default async function HoleByHolePage(
             <div style={{ fontSize: 15, color: 'rgba(255,255,255,.85)', marginTop: 10 }}>
               {course.town}, Algarve · {holes.length} holes, par {par}{hasVideo ? ' · video of every hole' : ''}
             </div>
+            <ReviewPromptHero slug={slug} source="hole_by_hole" />
           </div>
         </div>
 

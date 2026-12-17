@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Star, MailCheck } from 'lucide-react'
 import {
   CONDITION_FLAGS, CONDITION_RATINGS, EXPERIENCE_RATINGS, ROUND_TIME_LABELS,
@@ -13,6 +13,9 @@ interface Props {
   // [{ value: '2026-09', label: 'Sep 2026' }, …] newest first — built on the server.
   monthOptions: { value: string; label: string }[]
 }
+
+// Same minimum as the API (api/reviews/route.ts)
+const MIN_BODY = 20
 
 type Ratings = Partial<Record<RatingKey | 'rating_overall', number>>
 
@@ -41,6 +44,15 @@ export function ReviewForm({ courseSlug, courseName, monthOptions }: Props) {
   const [error, setError] = useState<string | null>(null)
 
   const setRating = (key: RatingKey | 'rating_overall', v: number) => setRatings(r => ({ ...r, [key]: v }))
+  // Coming from the "Played here? Rate it" stars: ?rating=N pre-fills the overall rating.
+  // Read on the client so the page itself stays static.
+  useEffect(() => {
+    const n = Number(new URLSearchParams(window.location.search).get('rating'))
+    // One-off read of the URL after hydration (a lazy initial state would not match the server HTML).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (Number.isInteger(n) && n >= 1 && n <= 5) setRatings(r => (r.rating_overall ? r : { ...r, rating_overall: n }))
+  }, [])
+
   const toggleFlag = (f: string) => setFlags(fs => fs.includes(f) ? fs.filter(x => x !== f) : [...fs, f])
 
   async function onSubmit(e: React.FormEvent) {
@@ -52,7 +64,8 @@ export function ReviewForm({ courseSlug, courseName, monthOptions }: Props) {
       return setError('Please rate the overall experience, greens, fairways and tees & bunkers.')
     }
     if (wouldRecommend == null) return setError('Please say whether you would recommend the course.')
-    if (body.trim().length < 50) return setError('Please write at least 50 characters about your round.')
+    if (title.trim().length < 3) return setError('Please add a short title.')
+    if (body.trim().length < MIN_BODY) return setError('Please write a sentence or two about your round.')
     if (!consent) return setError('Please accept the privacy notice.')
 
     setStatus('sending')
@@ -107,17 +120,64 @@ export function ReviewForm({ courseSlug, courseName, monthOptions }: Props) {
 
   return (
     <form onSubmit={onSubmit} noValidate>
-      {/* 1 — Your round */}
+      {/* 1 — The essentials: overall, when, and how the course was playing */}
       <fieldset style={fieldset}>
-        <legend style={legend}>Your round</legend>
+        <legend style={legend}>Your rating</legend>
 
-        <label style={label}>
+        <StarRow label="Overall experience" required large value={ratings.rating_overall} onChange={v => setRating('rating_overall', v)} />
+
+        <label style={{ ...label, marginTop: 14 }}>
           <span>When did you play? <Req /></span>
           <select value={playedMonth} onChange={e => setPlayedMonth(e.target.value)} style={input} required>
             <option value="">Choose a month</option>
             {monthOptions.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
           </select>
         </label>
+
+        <p style={{ ...hint, fontWeight: 600, color: '#222', fontSize: 14 }}>How was the course on the day you played?</p>
+        {CONDITION_RATINGS.map(r => (
+          <StarRow key={r.key} label={r.label} required value={ratings[r.key]} onChange={v => setRating(r.key, v)} />
+        ))}
+
+        <div style={{ ...label, marginTop: 14, marginBottom: 4 }}>
+          <span>Would you recommend {courseName} to a friend? <Req /></span>
+          <ChipGroup
+            options={[['yes', 'Yes'], ['no', 'No']]}
+            selected={wouldRecommend == null ? [] : [wouldRecommend ? 'yes' : 'no']}
+            onToggle={v => setWouldRecommend(v === 'yes')}
+          />
+        </div>
+      </fieldset>
+
+      {/* 2 — A few words */}
+      <fieldset style={fieldset}>
+        <legend style={legend}>Your review</legend>
+
+        <label style={label}>
+          <span>Title <Req /></span>
+          <input
+            type="text" maxLength={120} placeholder="Sum up your round in a few words"
+            value={title} onChange={e => setTitle(e.target.value)} style={input} required
+          />
+        </label>
+
+        <label style={{ ...label, marginBottom: 4 }}>
+          <span>Your review <Req /></span>
+          <textarea
+            rows={4} maxLength={3000}
+            placeholder="A sentence or two is enough. How were the greens? Anything other visiting golfers should know?"
+            value={body} onChange={e => setBody(e.target.value)} style={{ ...input, resize: 'vertical', lineHeight: 1.6 }} required
+          />
+          <span style={{ fontSize: 12, color: body.trim().length < MIN_BODY ? '#b0b0b0' : '#22a06b', fontWeight: 500 }}>
+            {body.trim().length < MIN_BODY ? `${MIN_BODY - body.trim().length} more characters needed` : `${body.length} / 3,000`}
+          </span>
+        </label>
+      </fieldset>
+
+      {/* 3 — Optional extras, open and visible */}
+      <fieldset style={fieldset}>
+        <legend style={legend}>Add more detail <span style={{ fontWeight: 500, color: '#8a8a8a', fontSize: 14 }}>(optional)</span></legend>
+        <p style={{ ...hint, marginBottom: 14 }}>Skip any of these — but every answer helps other golfers plan their round.</p>
 
         <div style={label}>
           What time did you tee off?
@@ -126,6 +186,29 @@ export function ReviewForm({ courseSlug, courseName, monthOptions }: Props) {
             selected={teeTime ? [teeTime] : []}
             onToggle={v => setTeeTime(teeTime === v ? null : v)}
           />
+        </div>
+
+        <div style={label}>
+          How long did your round take?
+          <ChipGroup
+            options={Object.entries(ROUND_TIME_LABELS)}
+            selected={roundTime ? [roundTime] : []}
+            onToggle={v => setRoundTime(roundTime === v ? null : v)}
+          />
+        </div>
+
+        <div style={label}>
+          Buggy rules on the day
+          <ChipGroup
+            options={Object.entries(BUGGY_RULE_LABELS)}
+            selected={buggyRule ? [buggyRule] : []}
+            onToggle={v => setBuggyRule(buggyRule === v ? null : v)}
+          />
+        </div>
+
+        <div style={label}>
+          Anything unusual on the day?
+          <ChipGroup options={Object.entries(CONDITION_FLAGS)} selected={flags} onToggle={toggleFlag} />
         </div>
 
         <div style={label}>
@@ -154,7 +237,7 @@ export function ReviewForm({ courseSlug, courseName, monthOptions }: Props) {
           </label>
         </div>
 
-        <div style={{ ...label, marginBottom: 4 }}>
+        <div style={label}>
           How did the course play for your handicap?
           <ChipGroup
             options={Object.entries(DIFFICULTY_LABELS)}
@@ -162,53 +245,13 @@ export function ReviewForm({ courseSlug, courseName, monthOptions }: Props) {
             onToggle={v => setDifficulty(difficulty === v ? null : v)}
           />
         </div>
-      </fieldset>
 
-      {/* 2 — Course condition */}
-      <fieldset style={fieldset}>
-        <legend style={legend}>Course condition</legend>
-        <p style={hint}>How was the course on the day you played?</p>
-
-        {CONDITION_RATINGS.map(r => (
-          <StarRow key={r.key} label={r.label} required value={ratings[r.key]} onChange={v => setRating(r.key, v)} />
-        ))}
-
-        <div style={{ ...label, marginTop: 18 }}>
-          Anything unusual on the day?
-          <ChipGroup options={Object.entries(CONDITION_FLAGS)} selected={flags} onToggle={toggleFlag} />
-        </div>
-
-        <div style={label}>
-          How long did your round take?
-          <ChipGroup
-            options={Object.entries(ROUND_TIME_LABELS)}
-            selected={roundTime ? [roundTime] : []}
-            onToggle={v => setRoundTime(roundTime === v ? null : v)}
-          />
-        </div>
-
-        <div style={label}>
-          Buggy rules on the day
-          <ChipGroup
-            options={Object.entries(BUGGY_RULE_LABELS)}
-            selected={buggyRule ? [buggyRule] : []}
-            onToggle={v => setBuggyRule(buggyRule === v ? null : v)}
-          />
-        </div>
-      </fieldset>
-
-      {/* 3 — Your review */}
-      <fieldset style={fieldset}>
-        <legend style={legend}>Your review</legend>
-
-        <StarRow label="Overall experience" required large value={ratings.rating_overall} onChange={v => setRating('rating_overall', v)} />
-
-        <p style={{ ...hint, marginTop: 18 }}>Optional — rate anything else you noticed:</p>
+        <p style={{ ...hint, marginTop: 6 }}>Rate anything else you noticed:</p>
         {EXPERIENCE_RATINGS.map(r => (
           <StarRow key={r.key} label={r.label} value={ratings[r.key]} onChange={v => setRating(r.key, v)} />
         ))}
 
-        <div style={{ ...label, marginTop: 18, marginBottom: hiredClubs ? 4 : 16 }}>
+        <div style={{ ...label, marginTop: 18, marginBottom: hiredClubs ? 4 : 0 }}>
           Did you hire clubs from the course?
           <span style={{ fontSize: 12.5, color: '#8a8a8a', fontWeight: 400 }}>
             Only clubs hired at the course itself — not from an external rental shop.
@@ -223,39 +266,13 @@ export function ReviewForm({ courseSlug, courseName, monthOptions }: Props) {
           />
         </div>
         {hiredClubs && (
-          <div style={{ marginBottom: 12 }}>
-            <StarRow label="Quality of the hire clubs" value={clubHireRating} onChange={setClubHireRating} />
-          </div>
+          <StarRow label="Quality of the hire clubs" value={clubHireRating} onChange={setClubHireRating} />
         )}
+      </fieldset>
 
-        <div style={{ ...label, marginTop: 18 }}>
-          <span>Would you recommend {courseName} to a friend? <Req /></span>
-          <ChipGroup
-            options={[['yes', 'Yes'], ['no', 'No']]}
-            selected={wouldRecommend == null ? [] : [wouldRecommend ? 'yes' : 'no']}
-            onToggle={v => setWouldRecommend(v === 'yes')}
-          />
-        </div>
-
-        <label style={label}>
-          <span>Title <Req /></span>
-          <input
-            type="text" maxLength={120} placeholder="Sum up your round in a few words"
-            value={title} onChange={e => setTitle(e.target.value)} style={input} required
-          />
-        </label>
-
-        <label style={label}>
-          <span>Your review <Req /></span>
-          <textarea
-            rows={7} maxLength={3000}
-            placeholder="How were the greens and fairways? Pace of play? Staff, clubhouse, value for money? Tips for other visiting golfers?"
-            value={body} onChange={e => setBody(e.target.value)} style={{ ...input, resize: 'vertical', lineHeight: 1.6 }} required
-          />
-          <span style={{ fontSize: 12, color: body.trim().length < 50 ? '#b0b0b0' : '#22a06b', fontWeight: 500 }}>
-            {body.trim().length < 50 ? `${50 - body.trim().length} more characters needed` : `${body.length} / 3,000`}
-          </span>
-        </label>
+      {/* 4 — About you */}
+      <fieldset style={fieldset}>
+        <legend style={legend}>About you</legend>
 
         <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
           <label style={{ ...label, flex: '1 1 200px' }}>
