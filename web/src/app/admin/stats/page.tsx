@@ -462,7 +462,10 @@ function CountsTable({ rows, external = false, clickLinks = false, linkFor, sort
     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
       <thead>
         <tr>
-          <th style={TH}></th>
+          {clickLinks ? <>
+            <th style={{ ...TH, width: '45%' }}>Link clicked</th>
+            <th style={{ ...TH, paddingLeft: 16 }}>Clicked on page (exit)</th>
+          </> : <th style={TH}></th>}
           {SORT_COLS.map(col => {
             const active = sort?.col === col
             return (
@@ -481,21 +484,23 @@ function CountsTable({ rows, external = false, clickLinks = false, linkFor, sort
       <tbody>
         {rows.map(([label, c]) => (
           <tr key={label} style={{ borderBottom: '1px solid #f3f3f3' }}>
-            <td style={{ padding: '8px 0', fontSize: 13, color: '#333', wordBreak: 'break-all' }}>
-              {clickLinks ? (() => {
-                const [url, page] = label.split('\n')
-                return <>
+            {clickLinks ? (() => {
+              const [url, page] = label.split('\n')
+              return <>
+                <td style={{ padding: '8px 0', fontSize: 13, wordBreak: 'break-all', verticalAlign: 'top' }}>
                   <a href={url} target="_blank" rel="noreferrer" style={{ color: '#2B6090', textDecoration: 'none' }}>{url}</a>
-                  <div style={{ fontSize: 12, color: '#888', marginTop: 2 }}>
-                    from <a href={page} target="_blank" rel="noreferrer" style={{ color: '#666' }}>{page}</a>
-                  </div>
-                </>
-              })() : external ? (
+                </td>
+                <td style={{ padding: '8px 0 8px 16px', fontSize: 13, wordBreak: 'break-all', verticalAlign: 'top' }}>
+                  <a href={page} target="_blank" rel="noreferrer" style={{ color: '#2B6090', textDecoration: 'none' }}>{page}</a>
+                </td>
+              </>
+            })() : <td style={{ padding: '8px 0', fontSize: 13, color: '#333', wordBreak: 'break-all' }}>
+              {external ? (
                 <a href={label} target="_blank" rel="noreferrer" style={{ color: '#2B6090', textDecoration: 'none' }}>{label}</a>
               ) : linkFor ? (
                 <Link href={linkFor(label)} scroll={false} style={{ color: '#2B6090', textDecoration: 'none' }}>{label}</Link>
               ) : label}
-            </td>
+            </td>}
             <td style={NUM}>{c.today}</td>
             <td style={NUM}>{c.d7}</td>
             <td style={{ ...NUM, fontWeight: 600, color: '#111' }}>{c.d30}</td>
