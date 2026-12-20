@@ -216,7 +216,7 @@ function group<T extends { created_at: string }>(rows: T[], keyOf: (r: T) => str
     if (age <= 7 * 864e5) c.d7++
     if (dayPT(d) === todayPT) c.today++
   }
-  return Object.entries(g).sort((a, b) => b[1].d30 - a[1].d30 || b[1].all - a[1].all)
+  return Object.entries(g).sort((a, b) => b[1].all - a[1].all || b[1].d30 - a[1].d30)
 }
 
 // Calendar day in Portugal time, not UTC
