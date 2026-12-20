@@ -12,4 +12,5 @@ function getAdminClient() {
 export const supabaseAdmin = {
   from: (...args: Parameters<ReturnType<typeof getAdminClient>['from']>) => getAdminClient().from(...args),
   get storage() { return getAdminClient().storage },
+  rpc: (...args: Parameters<ReturnType<typeof getAdminClient>['rpc']>) => getAdminClient().rpc(...args),
 }

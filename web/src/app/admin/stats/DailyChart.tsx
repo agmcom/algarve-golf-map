@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from 'react'
 
-export type DailyPoint = { day: string; views: number; visitors: number | null }
+// complete = a whole day with visitor codes (the day they started only has some),
+// so only those days are used for "pages per visitor".
+export type DailyPoint = { day: string; views: number; visitors: number | null; complete: boolean }
 
 const VIEWS = '#257de0'
 const VISITORS = '#f47230'
@@ -40,7 +42,10 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
   const totalViews = rows.reduce((a, r) => a + r.views, 0)
   const hasVisitors = rows.some(r => r.visitors != null)
   const totalVisitors = rows.reduce((a, r) => a + (r.visitors ?? 0), 0)
-  const viewsOnVisitorDays = rows.reduce((a, r) => a + (r.visitors != null ? r.views : 0), 0)
+  const complete = rows.filter(r => r.complete && r.visitors)
+  const pagesPerVisitor = complete.length
+    ? (complete.reduce((a, r) => a + r.views, 0) / complete.reduce((a, r) => a + (r.visitors ?? 0), 0)).toFixed(1)
+    : '–'
 
   // Geometry
   const W = 1000, H = 260, L = 44, R = 12, T = 12, B = 28
@@ -90,7 +95,7 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
         <span><strong style={{ fontSize: 20, color: '#111' }}>{totalViews.toLocaleString()}</strong> page views</span>
         {hasVisitors ? <>
           <span><strong style={{ fontSize: 20, color: '#111' }}>{totalVisitors.toLocaleString()}</strong> unique visitors</span>
-          <span><strong style={{ fontSize: 20, color: '#111' }}>{totalVisitors ? (viewsOnVisitorDays / totalVisitors).toFixed(1) : '–'}</strong> pages per visitor</span>
+          <span><strong style={{ fontSize: 20, color: '#111' }}>{pagesPerVisitor}</strong> pages per visitor</span>
         </> : null}
       </div>
 

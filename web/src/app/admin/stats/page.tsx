@@ -10,8 +10,8 @@ export const dynamic = 'force-dynamic'
 // deleted then (backup: research/backups/2026-12-09-stats-reset).
 const ALL_PAGES_SINCE = '9 Dec 2026'
 
-// Supabase returns at most 1,000 rows per request, so read in pages until done.
-async function fetchAll<T>(table: string, columns: string, fallbackColumns?: string): Promise<T[]> {
+// Raw rows, for small tables only (reviews). Supabase returns at most 1,000 rows per request.
+async function fetchAll<T>(table: string, columns: string): Promise<T[]> {
   const rows: T[] = []
   const PAGE = 1000
   for (let from = 0; ; from += PAGE) {
@@ -20,13 +20,38 @@ async function fetchAll<T>(table: string, columns: string, fallbackColumns?: str
       .select(columns)
       .order('created_at', { ascending: false })
       .range(from, from + PAGE - 1)
-    // e.g. a column not created yet: read again with the older column list
-    if (error && from === 0 && fallbackColumns) return fetchAll<T>(table, fallbackColumns)
     if (error || !data) break
     rows.push(...(data as T[]))
     if (data.length < PAGE) break
   }
   return rows
+}
+
+// Totals counted inside the database (database/migrate_stats_functions.sql), so the page
+// receives a few hundred grouped rows instead of every visit. Read in pages of 1,000.
+type CountRow = { today: number; d7: number; d30: number; total: number }
+async function rpcAll<T>(fn: string): Promise<T[]> {
+  const rows: T[] = []
+  const PAGE = 1000
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabaseAdmin.rpc(fn).range(from, from + PAGE - 1)
+    if (error) throw new Error(`${fn}: ${error.message}`)
+    rows.push(...((data ?? []) as T[]))
+    if (!data || data.length < PAGE) break
+  }
+  return rows
+}
+
+// Add up database totals under a new key (e.g. several old/new page names → one URL)
+function sumGroup<T extends CountRow>(rows: T[], keyOf: (r: T) => string | null): [string, Counts][] {
+  const g: Record<string, Counts> = {}
+  for (const r of rows) {
+    const k = keyOf(r)
+    if (k == null) continue
+    const c = (g[k] ??= { today: 0, d7: 0, d30: 0, all: 0 })
+    c.today += Number(r.today); c.d7 += Number(r.d7); c.d30 += Number(r.d30); c.all += Number(r.total)
+  }
+  return Object.entries(g).sort((a, b) => b[1].all - a[1].all || b[1].d30 - a[1].d30)
 }
 
 // Old rows (before the site-wide tracker) stored a page name + course slug.
@@ -147,46 +172,21 @@ function sortRows<T extends [string, Counts]>(rows: T[], s: Sort): T[] {
   return [...rows].sort((a, b) => (s.asc ? a[1][s.col] - b[1][s.col] : b[1][s.col] - a[1][s.col]) || b[1].all - a[1].all)
 }
 
-// Unique visitors per period: the visitor code changes daily, so this is visitors per day added up
-function uniqueCounts(rows: { created_at: string; visitor?: string | null }[]): Counts {
-  const now = Date.now()
-  const todayPT = dayPT(new Date())
-  const sets = { today: new Set<string>(), d7: new Set<string>(), d30: new Set<string>(), all: new Set<string>() }
-  for (const r of rows) {
-    if (!r.visitor) continue
-    const d = new Date(r.created_at)
-    const age = now - d.getTime()
-    sets.all.add(r.visitor)
-    if (age <= 30 * 864e5) sets.d30.add(r.visitor)
-    if (age <= 7 * 864e5) sets.d7.add(r.visitor)
-    if (dayPT(d) === todayPT) sets.today.add(r.visitor)
-  }
-  return { today: sets.today.size, d7: sets.d7.size, d30: sets.d30.size, all: sets.all.size }
-}
-
-// One point per calendar day (Portugal time) from the first row to today, gaps filled with 0.
-// visitors stays null on days before visitor codes were recorded.
-function dailySeries(rows: { created_at: string; visitor?: string | null }[]): DailyPoint[] {
-  const views: Record<string, number> = {}
-  const visitors: Record<string, Set<string>> = {}
-  let firstVisitorDay: string | null = null
-  for (const r of rows) {
-    const day = dayPT(new Date(r.created_at))
-    views[day] = (views[day] ?? 0) + 1
-    if (r.visitor) {
-      (visitors[day] ??= new Set()).add(r.visitor)
-      if (!firstVisitorDay || day < firstVisitorDay) firstVisitorDay = day
-    }
-  }
-  const days = Object.keys(views).sort()
-  if (!days.length) return []
+// One point per calendar day (Portugal time) from the first day to today, gaps filled with 0.
+// visitors stays null on days before visitor codes were recorded (20 Dec 2026).
+function dailySeries(rows: { day: string; views: number; visitors: number }[]): DailyPoint[] {
+  if (!rows.length) return []
+  const byDay = new Map(rows.map(r => [r.day, r]))
+  const firstVisitorDay = rows.find(r => Number(r.visitors) > 0)?.day ?? null
   const out: DailyPoint[] = []
   const end = dayPT(new Date())
-  for (let day = days[0]; day <= end; ) {
+  for (let day = rows[0].day; day <= end; ) {
+    const r = byDay.get(day)
     out.push({
       day,
-      views: views[day] ?? 0,
-      visitors: firstVisitorDay && day >= firstVisitorDay ? visitors[day]?.size ?? 0 : null,
+      views: Number(r?.views ?? 0),
+      visitors: firstVisitorDay && day >= firstVisitorDay ? Number(r?.visitors ?? 0) : null,
+      complete: !!firstVisitorDay && day > firstVisitorDay,
     })
     const d = new Date(`${day}T12:00:00Z`)
     d.setUTCDate(d.getUTCDate() + 1)
@@ -225,50 +225,50 @@ function dayPT(d: Date) {
 }
 
 async function getStats() {
-  const [pageViews, allEvents, reviewRows, clickRows] = await Promise.all([
-    fetchAll<{ page: string; slug: string | null; created_at: string; visitor?: string | null }>(
-      'page_views', 'page, slug, created_at, visitor', 'page, slug, created_at'),
-    fetchAll<{ filter_key: string; filter_value: string | null; created_at: string }>('filter_events', 'filter_key, filter_value, created_at'),
+  type PageRow = CountRow & { page: string; slug: string | null }
+  const [pageRows, uniqueRows, dailyRows, eventRows, reviewRows, clickRows] = await Promise.all([
+    rpcAll<PageRow>('stats_page_counts'),
+    rpcAll<CountRow>('stats_unique_visitors'),
+    rpcAll<{ day: string; views: number; visitors: number }>('stats_daily'),
+    rpcAll<CountRow & { filter_key: string }>('stats_filter_counts'),
     fetchAll<{ status: string; created_at: string }>('course_reviews', 'status, created_at'),
-    fetchAll<{ page: string; url: string; created_at: string }>('outbound_clicks', 'page, url, created_at'),
+    rpcAll<CountRow & { url: string; page: string }>('stats_click_counts'),
   ])
-  // filter_events also holds the "Played here? Rate it" clicks (review_cta_*); keep them out of map filters.
-  const isReviewCta = (k: string) => k.startsWith('review_cta_')
-  const filterEvents = allEvents.filter(r => !isReviewCta(r.filter_key))
-
-  // Review funnel: clicks on the stars → form opened → submitted → confirmed by email → approved
-  const sum = (rows: [string, Counts][]) => rows.reduce<Counts>((a, [, c]) => ({
-    today: a.today + c.today, d7: a.d7 + c.d7, d30: a.d30 + c.d30, all: a.all + c.all,
-  }), { today: 0, d7: 0, d30: 0, all: 0 })
   const zero: Counts = { today: 0, d7: 0, d30: 0, all: 0 }
   const one = (rows: [string, Counts][]) => rows[0]?.[1] ?? zero
+
+  // filter_events also holds the "Played here? Rate it" clicks (review_cta_*); keep them out of map filters.
+  const filterRows = eventRows.filter(r => !r.filter_key.startsWith('review_cta_') && r.filter_key !== 'test')
+
+  // Review funnel: clicks on the stars → form opened → submitted → confirmed by email → approved
   const reviewFunnel: [string, Counts][] = [
     ...REVIEW_CTA_SOURCES.map(([key, where]): [string, Counts] =>
-      [`Clicked the stars — ${where}`, one(group(allEvents, r => (r.filter_key === `review_cta_${key}` ? 'x' : null)))]),
-    ['Opened the review form', sum(group(pageViews, r => (/\/reviews\/write$/.test(toUrl(r.page, r.slug)) ? 'x' : null)))],
+      [`Clicked the stars — ${where}`, one(sumGroup(eventRows, r => (r.filter_key === `review_cta_${key}` ? 'x' : null)))]),
+    ['Opened the review form', one(sumGroup(pageRows, r => (/\/reviews\/write$/.test(toUrl(r.page, r.slug)) ? 'x' : null)))],
     ['Reviews sent', one(group(reviewRows, () => 'x'))],
     ['Confirmed by email', one(group(reviewRows, r => (r.status === 'unverified' ? null : 'x')))],
     ['Approved', one(group(reviewRows, r => (r.status === 'approved' ? 'x' : null)))],
   ]
 
-  const total = group(pageViews, () => 'total')[0]?.[1] ?? { today: 0, d7: 0, d30: 0, all: 0 }
-  const sections = group(pageViews, r => sectionOf(toUrl(r.page, r.slug)))
+  const total = one(sumGroup(pageRows, () => 'total'))
+  const sections = sumGroup(pageRows, r => sectionOf(toUrl(r.page, r.slug)))
   // Show every section, even with no visits yet (e.g. right after tracking started)
   for (const name of ALL_SECTIONS) {
-    if (!sections.some(([k]) => k === name)) sections.push([name, { today: 0, d7: 0, d30: 0, all: 0 }])
+    if (!sections.some(([k]) => k === name)) sections.push([name, { ...zero }])
   }
-  const urls = group(pageViews, r => toUrl(r.page, r.slug))
-  const filters = group(filterEvents, r => (r.filter_key === 'test' ? null : FILTER_LABELS[r.filter_key] ?? r.filter_key))
-  const filterTotal = group(filterEvents, r => (r.filter_key === 'test' ? null : 'total'))[0]?.[1] ?? { today: 0, d7: 0, d30: 0, all: 0 }
+  const urls = sumGroup(pageRows, r => toUrl(r.page, r.slug))
+  const filters = sumGroup(filterRows, r => FILTER_LABELS[r.filter_key] ?? r.filter_key)
+  const filterTotal = one(sumGroup(filterRows, () => 'total'))
 
-  const uniques = uniqueCounts(pageViews)
-  const hasVisitorData = pageViews.some(r => r.visitor)
-  const daily = dailySeries(pageViews)
+  const u = uniqueRows[0]
+  const uniques: Counts = u ? { today: Number(u.today), d7: Number(u.d7), d30: Number(u.d30), all: Number(u.total) } : zero
+  const hasVisitorData = uniques.all > 0
+  const daily = dailySeries(dailyRows)
 
   // Outbound clicks: by destination site, and by link + the page it was clicked on
-  const clickTotal = group(clickRows, () => 'total')[0]?.[1] ?? zero
-  const clickDomains = group(clickRows, r => domainOf(r.url))
-  const clickLinks = group(clickRows, r => `${r.url}\n${r.page}`)
+  const clickTotal = one(sumGroup(clickRows, () => 'total'))
+  const clickDomains = sumGroup(clickRows, r => domainOf(r.url))
+  const clickLinks = sumGroup(clickRows, r => `${r.url}\n${r.page}`)
 
   return { total, sections, urls, filters, filterTotal, reviewFunnel, uniques, hasVisitorData, daily, clickTotal, clickDomains, clickLinks }
 }
