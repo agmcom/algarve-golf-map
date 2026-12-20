@@ -1,4 +1,4 @@
-import { supabase } from './supabase'
+import { supabase } from './supabase' // filter events still go straight to Supabase
 
 // Our own visit counter (Supabase, no cookies). It counts every visitor, whether or not
 // they accept analytics cookies, so it sees more than Google Analytics does.
@@ -7,7 +7,24 @@ import { supabase } from './supabase'
 export async function trackPageView(path: string) {
   try {
     const referrer = typeof document !== 'undefined' ? document.referrer || null : null
-    await supabase.from('page_views').insert({ page: path, slug: null, referrer })
+    // Sent to our own API route, which adds the anonymous daily visitor code (see api/track)
+    await fetch('/api/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path, referrer }),
+      keepalive: true,
+    })
+  } catch {
+    // never block the UI for analytics
+  }
+}
+
+// Outbound link click. sendBeacon survives the page being left right after the click.
+export function trackOutboundClick(path: string, url: string) {
+  try {
+    const body = JSON.stringify({ type: 'click', path, url })
+    if (navigator.sendBeacon?.('/api/track', new Blob([body], { type: 'application/json' }))) return
+    fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true })
   } catch {
     // never block the UI for analytics
   }

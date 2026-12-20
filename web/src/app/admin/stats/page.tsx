@@ -1,5 +1,6 @@
 import Link from '@/components/Link'
 import { supabaseAdmin } from '@/lib/supabase-admin'
+import { DailyChart, type DailyPoint } from './DailyChart'
 
 // Admin data must be read on every visit. Without this, Next builds the page once at
 // deploy time and the numbers stay frozen until the next deploy.
@@ -10,7 +11,7 @@ export const dynamic = 'force-dynamic'
 const ALL_PAGES_SINCE = '9 Dec 2026'
 
 // Supabase returns at most 1,000 rows per request, so read in pages until done.
-async function fetchAll<T>(table: string, columns: string): Promise<T[]> {
+async function fetchAll<T>(table: string, columns: string, fallbackColumns?: string): Promise<T[]> {
   const rows: T[] = []
   const PAGE = 1000
   for (let from = 0; ; from += PAGE) {
@@ -19,6 +20,8 @@ async function fetchAll<T>(table: string, columns: string): Promise<T[]> {
       .select(columns)
       .order('created_at', { ascending: false })
       .range(from, from + PAGE - 1)
+    // e.g. a column not created yet: read again with the older column list
+    if (error && from === 0 && fallbackColumns) return fetchAll<T>(table, fallbackColumns)
     if (error || !data) break
     rows.push(...(data as T[]))
     if (data.length < PAGE) break
@@ -123,6 +126,80 @@ const REVIEW_CTA_SOURCES: [string, string][] = [
 ]
 
 type Counts = { today: number; d7: number; d30: number; all: number }
+type SortCol = keyof Counts
+const SORT_COLS: SortCol[] = ['today', 'd7', 'd30', 'all']
+type Sort = { col: SortCol; asc: boolean } | null
+
+// "d7" = most first, "d7-asc" = fewest first; anything else = default order
+function parseSort(v: string | undefined): Sort {
+  if (!v) return null
+  const [col, dir] = v.split('-')
+  return SORT_COLS.includes(col as SortCol) ? { col: col as SortCol, asc: dir === 'asc' } : null
+}
+const sortParam = (s: Sort) => (s ? `${s.col}${s.asc ? '-asc' : ''}` : null)
+// Clicking a column: most first → fewest first → back to the default order
+function nextSort(cur: Sort, col: SortCol): Sort {
+  if (!cur || cur.col !== col) return { col, asc: false }
+  return cur.asc ? null : { col, asc: true }
+}
+function sortRows<T extends [string, Counts]>(rows: T[], s: Sort): T[] {
+  if (!s) return rows
+  return [...rows].sort((a, b) => (s.asc ? a[1][s.col] - b[1][s.col] : b[1][s.col] - a[1][s.col]) || b[1].all - a[1].all)
+}
+
+// Unique visitors per period: the visitor code changes daily, so this is visitors per day added up
+function uniqueCounts(rows: { created_at: string; visitor?: string | null }[]): Counts {
+  const now = Date.now()
+  const todayPT = dayPT(new Date())
+  const sets = { today: new Set<string>(), d7: new Set<string>(), d30: new Set<string>(), all: new Set<string>() }
+  for (const r of rows) {
+    if (!r.visitor) continue
+    const d = new Date(r.created_at)
+    const age = now - d.getTime()
+    sets.all.add(r.visitor)
+    if (age <= 30 * 864e5) sets.d30.add(r.visitor)
+    if (age <= 7 * 864e5) sets.d7.add(r.visitor)
+    if (dayPT(d) === todayPT) sets.today.add(r.visitor)
+  }
+  return { today: sets.today.size, d7: sets.d7.size, d30: sets.d30.size, all: sets.all.size }
+}
+
+// One point per calendar day (Portugal time) from the first row to today, gaps filled with 0.
+// visitors stays null on days before visitor codes were recorded.
+function dailySeries(rows: { created_at: string; visitor?: string | null }[]): DailyPoint[] {
+  const views: Record<string, number> = {}
+  const visitors: Record<string, Set<string>> = {}
+  let firstVisitorDay: string | null = null
+  for (const r of rows) {
+    const day = dayPT(new Date(r.created_at))
+    views[day] = (views[day] ?? 0) + 1
+    if (r.visitor) {
+      (visitors[day] ??= new Set()).add(r.visitor)
+      if (!firstVisitorDay || day < firstVisitorDay) firstVisitorDay = day
+    }
+  }
+  const days = Object.keys(views).sort()
+  if (!days.length) return []
+  const out: DailyPoint[] = []
+  const end = dayPT(new Date())
+  for (let day = days[0]; day <= end; ) {
+    out.push({
+      day,
+      views: views[day] ?? 0,
+      visitors: firstVisitorDay && day >= firstVisitorDay ? visitors[day]?.size ?? 0 : null,
+    })
+    const d = new Date(`${day}T12:00:00Z`)
+    d.setUTCDate(d.getUTCDate() + 1)
+    day = d.toISOString().slice(0, 10)
+  }
+  return out
+}
+
+const domainOf = (url: string) => {
+  if (/^mailto:/i.test(url)) return 'Email links'
+  if (/^tel:/i.test(url)) return 'Phone links'
+  try { return new URL(url).host.replace(/^www\./, '') } catch { return url }
+}
 
 function group<T extends { created_at: string }>(rows: T[], keyOf: (r: T) => string | null) {
   const now = Date.now()
@@ -148,10 +225,12 @@ function dayPT(d: Date) {
 }
 
 async function getStats() {
-  const [pageViews, allEvents, reviewRows] = await Promise.all([
-    fetchAll<{ page: string; slug: string | null; created_at: string }>('page_views', 'page, slug, created_at'),
+  const [pageViews, allEvents, reviewRows, clickRows] = await Promise.all([
+    fetchAll<{ page: string; slug: string | null; created_at: string; visitor?: string | null }>(
+      'page_views', 'page, slug, created_at, visitor', 'page, slug, created_at'),
     fetchAll<{ filter_key: string; filter_value: string | null; created_at: string }>('filter_events', 'filter_key, filter_value, created_at'),
     fetchAll<{ status: string; created_at: string }>('course_reviews', 'status, created_at'),
+    fetchAll<{ page: string; url: string; created_at: string }>('outbound_clicks', 'page, url, created_at'),
   ])
   // filter_events also holds the "Played here? Rate it" clicks (review_cta_*); keep them out of map filters.
   const isReviewCta = (k: string) => k.startsWith('review_cta_')
@@ -182,25 +261,43 @@ async function getStats() {
   const filters = group(filterEvents, r => (r.filter_key === 'test' ? null : FILTER_LABELS[r.filter_key] ?? r.filter_key))
   const filterTotal = group(filterEvents, r => (r.filter_key === 'test' ? null : 'total'))[0]?.[1] ?? { today: 0, d7: 0, d30: 0, all: 0 }
 
-  return { total, sections, urls, filters, filterTotal, reviewFunnel }
+  const uniques = uniqueCounts(pageViews)
+  const hasVisitorData = pageViews.some(r => r.visitor)
+  const daily = dailySeries(pageViews)
+
+  // Outbound clicks: by destination site, and by link + the page it was clicked on
+  const clickTotal = group(clickRows, () => 'total')[0]?.[1] ?? zero
+  const clickDomains = group(clickRows, r => domainOf(r.url))
+  const clickLinks = group(clickRows, r => `${r.url}\n${r.page}`)
+
+  return { total, sections, urls, filters, filterTotal, reviewFunnel, uniques, hasVisitorData, daily, clickTotal, clickDomains, clickLinks }
 }
 
 const PER_PAGE_OPTIONS = [20, 100]
 
 export default async function AdminStatsPage(
-  { searchParams }: { searchParams: Promise<{ section?: string; per?: string; page?: string }> }
+  { searchParams }: { searchParams: Promise<{ section?: string; per?: string; page?: string; sort?: string; ssort?: string; osort?: string; ocount?: string }> }
 ) {
   const params = await searchParams
-  const { total, sections, urls, filters, filterTotal, reviewFunnel } = await getStats()
+  const { total, sections, urls, filters, filterTotal, reviewFunnel, uniques, hasVisitorData, daily, clickTotal, clickDomains, clickLinks } = await getStats()
+
+  // Column sorting (query string): sort = URL table, ssort = sections, osort = outbound links
+  const sortUrls = parseSort(params.sort)
+  const sortSections = parseSort(params.ssort)
+  const sortClicks = parseSort(params.osort)
+  const clickLimit = params.ocount === 'all' ? Infinity : 20
 
   // URL table: optional section filter + pagination, all in the query string
   const section = params.section && ALL_SECTIONS.includes(params.section) ? params.section : null
   const per = PER_PAGE_OPTIONS.includes(Number(params.per)) ? Number(params.per) : 20
-  const shown = section ? urls.filter(([url]) => sectionOf(url) === section) : urls
+  const shown = sortRows(section ? urls.filter(([url]) => sectionOf(url) === section) : urls, sortUrls)
   const pages = Math.max(1, Math.ceil(shown.length / per))
   const page = Math.min(pages, Math.max(1, Number(params.page) || 1))
   const pageRows = shown.slice((page - 1) * per, page * per)
-  const href = (o: { section?: string | null; per?: number; page?: number }) => {
+  const href = (o: {
+    section?: string | null; per?: number; page?: number
+    sort?: Sort; ssort?: Sort; osort?: Sort; ocount?: string | null
+  }, anchor = 'urls') => {
     const q = new URLSearchParams()
     const sec = o.section === undefined ? section : o.section
     if (sec) q.set('section', sec)
@@ -208,9 +305,18 @@ export default async function AdminStatsPage(
     if (pp !== 20) q.set('per', String(pp))
     const pg = o.page ?? 1
     if (pg > 1) q.set('page', String(pg))
+    const sorts: [string, Sort][] = [
+      ['sort', o.sort === undefined ? sortUrls : o.sort],
+      ['ssort', o.ssort === undefined ? sortSections : o.ssort],
+      ['osort', o.osort === undefined ? sortClicks : o.osort],
+    ]
+    for (const [k, v] of sorts) { const p = sortParam(v); if (p) q.set(k, p) }
+    const oc = o.ocount === undefined ? (params.ocount === 'all' ? 'all' : null) : o.ocount
+    if (oc) q.set('ocount', oc)
     const qs = q.toString()
-    return `/admin/stats${qs ? `?${qs}` : ''}#urls`
+    return `/admin/stats${qs ? `?${qs}` : ''}#${anchor}`
   }
+  const shownClicks = sortRows(clickLinks, sortClicks)
 
   return (
     <div style={{ minHeight: '100vh', background: '#f5f5f5', fontFamily: 'system-ui, sans-serif', padding: '40px 48px' }}>
@@ -228,16 +334,33 @@ export default async function AdminStatsPage(
           Counting since {ALL_PAGES_SINCE} (all earlier data was reset).
         </p>
 
+        <Panel title="Visits per day">
+          <DailyChart daily={daily} />
+        </Panel>
+
         {/* Summary cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 32 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 16 }}>
           <StatCard label="Page views today" value={total.today} />
           <StatCard label="Last 7 days" value={total.d7} />
           <StatCard label="Last 30 days" value={total.d30} />
           <StatCard label="All time" value={total.all} />
         </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 8 }}>
+          <StatCard label="Unique visitors today" value={uniques.today} />
+          <StatCard label="Last 7 days" value={uniques.d7} />
+          <StatCard label="Last 30 days" value={uniques.d30} />
+          <StatCard label="All time" value={uniques.all} />
+        </div>
+        <p style={{ fontSize: 12, color: '#999', margin: '0 0 32px' }}>
+          {hasVisitorData
+            ? 'Unique visitors are counted per day: someone who comes back on another day counts again. No cookies; an anonymous code that changes daily.'
+            : 'Unique visitors: no data yet (starts once the visitor counter is live).'}
+        </p>
 
+        <div id="sections" />
         <Panel title="Page views by section">
-          <CountsTable rows={sections} linkFor={name => href({ section: name, page: 1 })} />
+          <CountsTable rows={sortRows(sections, sortSections)} linkFor={name => href({ section: name, page: 1 })}
+            sort={sortSections} sortHref={col => href({ ssort: nextSort(sortSections, col) }, 'sections')} />
         </Panel>
 
         <div id="urls" />
@@ -249,7 +372,8 @@ export default async function AdminStatsPage(
               </Chip>
             ))}
           </div>
-          <CountsTable rows={pageRows} external />
+          <CountsTable rows={pageRows} external
+            sort={sortUrls} sortHref={col => href({ sort: nextSort(sortUrls, col), page: 1 })} />
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 16, fontSize: 13, color: '#666' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               Show
@@ -264,6 +388,25 @@ export default async function AdminStatsPage(
               {page < pages ? <Chip href={href({ page: page + 1 })}>Next →</Chip> : null}
             </div>
           </div>
+        </Panel>
+
+        <div id="outbound" />
+        <Panel title={`Outbound clicks (${clickTotal.d30} in 30 days, ${clickTotal.all} all time)`}>
+          <p style={{ fontSize: 13, color: '#777', margin: '0 0 12px' }}>
+            Clicks on links that leave the site (hotels, tee times, car hire, course websites, email and phone links).
+          </p>
+          <h3 style={H3}>By destination site</h3>
+          <CountsTable rows={clickDomains} />
+          <h3 style={{ ...H3, marginTop: 24 }}>By link and page</h3>
+          <CountsTable rows={shownClicks.slice(0, clickLimit)} clickLinks
+            sort={sortClicks} sortHref={col => href({ osort: nextSort(sortClicks, col) }, 'outbound')} />
+          {shownClicks.length > 20 ? (
+            <div style={{ marginTop: 12 }}>
+              <Chip href={href({ ocount: params.ocount === 'all' ? null : 'all' }, 'outbound')}>
+                {params.ocount === 'all' ? 'Show top 20' : `Show all ${shownClicks.length}`}
+              </Chip>
+            </div>
+          ) : null}
         </Panel>
 
         <Panel title="Review requests">
@@ -304,10 +447,15 @@ function Chip({ href, active = false, children }: { href: string; active?: boole
   )
 }
 
-function CountsTable({ rows, external = false, linkFor }: {
+const COL_LABELS: Record<SortCol, string> = { today: 'Today', d7: '7 days', d30: '30 days', all: 'All' }
+
+function CountsTable({ rows, external = false, clickLinks = false, linkFor, sort, sortHref }: {
   rows: [string, Counts][]
   external?: boolean
+  clickLinks?: boolean // label = "url\npage"
   linkFor?: (label: string) => string
+  sort?: Sort
+  sortHref?: (col: SortCol) => string
 }) {
   if (rows.length === 0) return <p style={{ color: '#999', fontSize: 13 }}>No data yet</p>
   return (
@@ -315,17 +463,34 @@ function CountsTable({ rows, external = false, linkFor }: {
       <thead>
         <tr>
           <th style={TH}></th>
-          <th style={{ ...TH, textAlign: 'right' }}>Today</th>
-          <th style={{ ...TH, textAlign: 'right' }}>7 days</th>
-          <th style={{ ...TH, textAlign: 'right' }}>30 days</th>
-          <th style={{ ...TH, textAlign: 'right' }}>All</th>
+          {SORT_COLS.map(col => {
+            const active = sort?.col === col
+            return (
+              <th key={col} style={{ ...TH, textAlign: 'right' }}>
+                {sortHref ? (
+                  <Link href={sortHref(col)} scroll={false} title="Sort"
+                    style={{ color: active ? '#2B6090' : '#888', textDecoration: 'none', whiteSpace: 'nowrap' }}>
+                    {COL_LABELS[col]} <span style={{ opacity: active ? 1 : 0.45 }}>{active ? (sort!.asc ? '▲' : '▼') : '⇅'}</span>
+                  </Link>
+                ) : COL_LABELS[col]}
+              </th>
+            )
+          })}
         </tr>
       </thead>
       <tbody>
         {rows.map(([label, c]) => (
           <tr key={label} style={{ borderBottom: '1px solid #f3f3f3' }}>
             <td style={{ padding: '8px 0', fontSize: 13, color: '#333', wordBreak: 'break-all' }}>
-              {external ? (
+              {clickLinks ? (() => {
+                const [url, page] = label.split('\n')
+                return <>
+                  <a href={url} target="_blank" rel="noreferrer" style={{ color: '#2B6090', textDecoration: 'none' }}>{url}</a>
+                  <div style={{ fontSize: 12, color: '#888', marginTop: 2 }}>
+                    from <a href={page} target="_blank" rel="noreferrer" style={{ color: '#666' }}>{page}</a>
+                  </div>
+                </>
+              })() : external ? (
                 <a href={label} target="_blank" rel="noreferrer" style={{ color: '#2B6090', textDecoration: 'none' }}>{label}</a>
               ) : linkFor ? (
                 <Link href={linkFor(label)} scroll={false} style={{ color: '#2B6090', textDecoration: 'none' }}>{label}</Link>
@@ -351,5 +516,6 @@ function StatCard({ label, value }: { label: string; value: number }) {
   )
 }
 
+const H3 = { fontSize: 12, fontWeight: 600, color: '#555', margin: '0 0 8px' }
 const TH = { fontSize: 11, color: '#888', fontWeight: 600, textTransform: 'uppercase' as const, letterSpacing: '.04em', padding: '0 0 8px', textAlign: 'left' as const }
 const NUM = { padding: '8px 0 8px 16px', fontSize: 13, color: '#666', textAlign: 'right' as const, whiteSpace: 'nowrap' as const }
