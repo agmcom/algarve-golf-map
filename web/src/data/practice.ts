@@ -221,14 +221,14 @@ export const PRACTICE_GROUNDS: PracticeGround[] = [
     pageCourse: 'balaia',
     name: 'Balaia Golf',
     courses: ['balaia'],
-    summary: 'A practice range next to the clubhouse, with range balls from €2 a bucket.',
+    summary: 'A practice range next to the clubhouse, with a bucket of 48 range balls for €4 (2026-27 price list).',
     items: [
       { label: 'Practice range', detail: 'Next to the clubhouse; the club presents it mainly as a place to work on your short game.' },
     ],
     balls: { price: '48 practice balls €4; a club to practise with €10 (2026-27)', source: { label: 'Balaia green fees and rental 2026-27 (PDF)', url: 'https://www.balaiagolfclub.com/media/qydkke13/golfe-fees-2026-2027.pdf' } },
     sources: [
       { label: 'Balaia Golf Club', url: 'https://www.balaiagolfvillage.com/en/balaia-golf-club/' },
-      { label: 'Balaia green-fee rates 2025-26 (PDF)', url: 'https://www.balaiagolfvillage.com/media/f2qggqu4/golf-fees-2025-1.pdf' },
+      { label: 'Balaia green fees and rental 2026-27 (PDF)', url: 'https://www.balaiagolfclub.com/media/qydkke13/golfe-fees-2026-2027.pdf' },
     ],
   },
   {
