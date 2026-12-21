@@ -238,7 +238,7 @@ export const ACADEMIES: Academy[] = [
     beginnerProgramme: true,
     juniors: true,
     priceStatus: 'current',
-    priceSource: { label: 'Espiche Golf Academy flyer, 2026', url: 'https://www.espichegolf.pt/wp-content/uploads/2026/04/Espiche-Golf-Academy-Flyer.pdf' },
+    priceSource: { label: 'Espiche Golf Academy flyer (current)', url: 'https://www.espichegolf.pt/wp-content/uploads/2026/04/Espiche-Golf-Academy-Flyer.pdf' },
     contact: { phone: '+351 910 400 231', email: 'fraser.cpgolf@gmail.com', website: 'https://www.espichegolf.pt/en/golf/golf-academy/' },
   },
   {
