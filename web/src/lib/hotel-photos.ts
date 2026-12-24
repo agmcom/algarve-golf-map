@@ -20,12 +20,27 @@ interface DetailsResponse {
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '')
 
+// Words too common in hotel names to tell one property from another.
+const GENERIC = new Set([
+  'hotel', 'hotels', 'hoteis', 'resort', 'resorts', 'golf', 'beach', 'apartments', 'apartment',
+  'apartamento', 'apartamentos', 'aparthotel', 'suites', 'suite', 'village', 'villas', 'villa',
+  'algarve', 'club', 'spa', 'park', 'lounge', 'marina', 'country', 'holidays', 'all', 'inclusive',
+  'couples', 'turistic', 'signature', 'quinta', 'casa', 'with', 'and', 'the', 'sunplace',
+  'blue', 'ocean', 'praia', 'monte', 'gordo', 'lagos', 'tavira', 'albufeira', 'vilamoura',
+  'portimao', 'carvoeiro', 'alvor', 'quarteira', 'faro', 'loule', 'salgados', 'falesia',
+])
+const words = (s: string) =>
+  s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/)
+    .filter(w => w.length >= 4 && !GENERIC.has(w))
+
 /**
- * Photos uploaded by the property itself (author = the place's own name), so guest
- * snapshots never show. The list is cached for 24 hours, so a hotel page costs at most
+ * Photos uploaded by the property itself, so guest snapshots never show. The author
+ * counts as the property when its name is the place's own name, or when it shares a
+ * distinctive word with the place's or our hotel's name (hotels often upload as
+ * "Hotel Dom Rodrigues" or "Bela Colina Holidays" while the place has another name). The list is cached for 24 hours, so a hotel page costs at most
  * one Place Details call a day.
  */
-export async function getPropertyPhotos(placeId: string | null | undefined, max = 8): Promise<PlacePhoto[]> {
+export async function getPropertyPhotos(placeId: string | null | undefined, max = 8, hotelName?: string): Promise<PlacePhoto[]> {
   const key = process.env.GOOGLE_PLACES_API_KEY
   // Preview deploys would ask Google for every page they render: skip the paid call there.
   const env = process.env.VERCEL_ENV
@@ -45,8 +60,11 @@ export async function getPropertyPhotos(placeId: string | null | undefined, max 
     const data = (await res.json()) as DetailsResponse
     const own = norm(data.displayName?.text ?? '')
     if (!own) return []
+    const distinctive = new Set([...words(data.displayName?.text ?? ''), ...words(hotelName ?? '')])
+    const isProperty = (author: string) =>
+      norm(author) === own || words(author).some(w => distinctive.has(w))
     return (data.photos ?? [])
-      .filter(p => (p.authorAttributions ?? []).some(a => norm(a.displayName) === own))
+      .filter(p => (p.authorAttributions ?? []).some(a => isProperty(a.displayName)))
       .slice(0, max)
       .map(p => ({
         name: p.name,

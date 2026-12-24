@@ -98,7 +98,7 @@ export async function generateMetadata({ params }: { params: Promise<{ hotel: st
     `${hotel.name}: ${hotel.stars ? `${hotel.stars}-star ` : ''}golf hotel in ${town}, Algarve. Golf services, nearby courses with drive times, and prices.`,
     hotel.description ?? `${hotel.name}: golf hotel in ${town}, Algarve.`,
   ])
-  const photos = await getPropertyPhotos(hotel.google_place_id, 1)
+  const photos = await getPropertyPhotos(hotel.google_place_id, 1, hotel.name)
   const images = photos[0]
     ? [{ url: `${BASE}${photoSrc(photos[0], 1600)}`, alt: `${hotel.name}, ${town}` }]
     : [{ url: '/og-default.jpg' }]
@@ -122,7 +122,7 @@ export default async function HotelPage({ params }: { params: Promise<{ hotel: s
     getCourses(),
     getShopsNear(hotel.lat, hotel.lng, 20, 25),
     getHotelDetails(hotel.id),
-    getPropertyPhotos(hotel.google_place_id, 10),
+    getPropertyPhotos(hotel.google_place_id, 10, hotel.name),
   ])
 
   const town = shortTown(hotel.town)
