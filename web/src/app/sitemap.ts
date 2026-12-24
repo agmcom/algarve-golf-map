@@ -38,7 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const reviewSlugs = await getCourseSlugsWithReviews(MIN_REVIEWS_TO_INDEX)
   const shopRows = await getShopSitemapRows()
   const guidePosts = await getPublishedGuidePosts()
-  const hotelPageSlugs = await getHotelPageSlugs()
+  const hotelPageSlugs = await getHotelPageSlugs(RESORT_PAGES.flatMap(r => r.hotelSlugs))
 
   const shopUrls: MetadataRoute.Sitemap = shopRows.map(s => ({
     url: `${BASE}/shops/${s.slug}`,
@@ -111,7 +111,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }))
 
-  const hotelUrls: MetadataRoute.Sitemap = [...new Set([...RESORT_PAGES.flatMap(r => r.hotelSlugs), ...hotelPageSlugs])].map(hotelSlug => ({
+  const hotelUrls: MetadataRoute.Sitemap = hotelPageSlugs.map(hotelSlug => ({
     url: `${BASE}/hotels/${hotelSlug}`,
     changeFrequency: 'weekly',
     priority: 0.7,

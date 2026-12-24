@@ -107,9 +107,11 @@ export async function getHotelBySlug(slug: string): Promise<Hotel | null> {
 
 // Hotels with their own page: the ones copied from GolferStays (resort hotels are added
 // by the sitemap from RESORT_PAGES).
-export async function getHotelPageSlugs(): Promise<string[]> {
-  const { data } = await supabase.from('hotels').select('slug').eq('active', true).not('gs_id', 'is', null)
-  return (data ?? []).map(h => h.slug as string)
+/** Slugs of active hotels with a page: every GolferStays stay, plus the given resort-page hotels. */
+export async function getHotelPageSlugs(resortHotelSlugs: string[] = []): Promise<string[]> {
+  const { data } = await supabase.from('hotels').select('slug, gs_id').eq('active', true)
+  const resort = new Set(resortHotelSlugs)
+  return (data ?? []).filter(h => h.gs_id || resort.has(h.slug as string)).map(h => h.slug as string)
 }
 
 // Hostels and campsites stay in the DB but are hidden from golf-trip suggestions by default
