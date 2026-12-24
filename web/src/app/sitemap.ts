@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next'
-import { getCourseSitemapRows, getShopSitemapRows, getPublishedGuidePosts, getCourseSlugsWithGreenFees, getCourseSlugsWithReviews } from '@/lib/queries'
+import { getHotelPageSlugs, getCourseSitemapRows, getShopSitemapRows, getPublishedGuidePosts, getCourseSlugsWithGreenFees, getCourseSlugsWithReviews } from '@/lib/queries'
 import { MIN_REVIEWS_TO_INDEX } from '@/lib/reviews'
 import { TOWN_PAGES } from '@/lib/towns'
 import { NEAR_TOWN_PAGES } from '@/data/near-towns'
@@ -38,6 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const reviewSlugs = await getCourseSlugsWithReviews(MIN_REVIEWS_TO_INDEX)
   const shopRows = await getShopSitemapRows()
   const guidePosts = await getPublishedGuidePosts()
+  const hotelPageSlugs = await getHotelPageSlugs()
 
   const shopUrls: MetadataRoute.Sitemap = shopRows.map(s => ({
     url: `${BASE}/shops/${s.slug}`,
@@ -110,7 +111,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }))
 
-  const hotelUrls: MetadataRoute.Sitemap = RESORT_PAGES.flatMap(r => r.hotelSlugs).map(hotelSlug => ({
+  const hotelUrls: MetadataRoute.Sitemap = [...new Set([...RESORT_PAGES.flatMap(r => r.hotelSlugs), ...hotelPageSlugs])].map(hotelSlug => ({
     url: `${BASE}/hotels/${hotelSlug}`,
     changeFrequency: 'weekly',
     priority: 0.7,

@@ -67,7 +67,7 @@ export const RESORT_PAGES: ResortPage[] = [
   {
     slug: 'boavista-golf-spa-resort',
     label: 'Boavista Golf & Spa Resort',
-    hotelSlugs: ['boavista-golf-spa-resort'],
+    hotelSlugs: ['boavista-bela-colina'],
     courseSlugs: ['boavista'],
     description:
       'Boavista Golf & Spa Resort is a five-star holiday village on the hills above Lagos, pairing townhouse and apartment accommodation with an 18-hole course carved into the hillside above the town. Howard Swan\'s design mixes rocky Algarvian terrain and cork-oak woodland with sweeping sea views, complemented by an indoor spa, sauna, and steam room back at the resort.',

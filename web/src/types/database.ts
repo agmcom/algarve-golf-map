@@ -176,6 +176,15 @@ export interface Hotel {
   google_user_ratings_total?: number | null
   review_count: number
 
+  // Copied from GolferStays (null for hotels it doesn't have)
+  google_place_id?: string | null
+  gs_id?: number | null
+  golf_category?: 'golfer_ready' | 'golf_basic' | 'golf_friendly' | 'full_golf' | null
+  seo_description?: string | null
+  seo_title?: string | null
+  meta_description?: string | null
+  gs_synced_at?: string | null
+
   created_at: string
   updated_at: string
 
