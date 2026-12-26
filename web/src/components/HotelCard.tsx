@@ -46,13 +46,13 @@ export function ServiceChips({ hotel, maxOther = 4 }: { hotel: Pick<Hotel, 'serv
   )
 }
 
-export function CheckAvailabilityLabel() {
+export function CheckAvailabilityLabel({ text = 'Check availability →' }: { text?: string }) {
   return (
     <span style={{
       display: 'inline-block', padding: '8px 14px', borderRadius: 8,
       background: '#2B6090', color: '#fff', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap',
     }}>
-      Check availability →
+      {text}
     </span>
   )
 }
@@ -62,14 +62,18 @@ export function CheckAvailabilityLabel() {
 export function HotelCard({ hotel, isOnsiteForCourse }: { hotel: HotelListItem; isOnsiteForCourse: boolean }) {
   const type = hotel.accommodation_type ? TYPE_LABEL[hotel.accommodation_type] : null
   const minutes = distanceToMinutes(hotel.distance_km)
+  // Hotels with their own page open it; the others go straight to the booking search.
+  const link = hotel.page_path
+    ? { href: hotel.page_path }
+    : {
+        href: bookingUrl(hotel), target: '_blank', rel: 'noopener noreferrer',
+        'data-hotel-click': isOnsiteForCourse ? 'course_onsite_hotel' : 'course_nearby_hotels',
+        'data-hotel-name': hotel.name,
+      }
 
   return (
     <a
-      href={bookingUrl(hotel)}
-      target="_blank"
-      rel="noopener noreferrer"
-      data-hotel-click={isOnsiteForCourse ? 'course_onsite_hotel' : 'course_nearby_hotels'}
-      data-hotel-name={hotel.name}
+      {...link}
       style={{
         display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between',
         gap: 12, padding: '14px 16px', borderRadius: 14,
@@ -93,7 +97,7 @@ export function HotelCard({ hotel, isOnsiteForCourse }: { hotel: HotelListItem; 
         <HotelRating hotel={hotel} />
         <ServiceChips hotel={hotel} />
       </div>
-      <CheckAvailabilityLabel />
+      <CheckAvailabilityLabel text={hotel.page_path ? 'View hotel →' : undefined} />
     </a>
   )
 }

@@ -644,7 +644,7 @@ export default async function CoursePage(
                     )}
                     {/* Amenities */}
                     {course.onsite_hotel.amenities.length > 0 && (
-                      <div style={{ padding: '14px 22px', borderBottom: course.onsite_hotel.website ? '1px solid #f0f0f0' : 'none' }}>
+                      <div style={{ padding: '14px 22px', borderBottom: course.onsite_hotel.website || course.onsite_hotel.gs_id ? '1px solid #f0f0f0' : 'none' }}>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 12px' }}>
                           {course.onsite_hotel.amenities.map(a => (
                             <span key={a} style={{ fontSize: 12.5, color: '#555', display: 'flex', alignItems: 'center', gap: 5 }}>
@@ -655,9 +655,20 @@ export default async function CoursePage(
                       </div>
                     )}
                     {/* CTA */}
-                    {course.onsite_hotel.website && (
-                      <div style={{ padding: '14px 22px' }}>
-                        <a
+                    {(course.onsite_hotel.website || course.onsite_hotel.gs_id) && (
+                      <div style={{ padding: '14px 22px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 20px' }}>
+                        {course.onsite_hotel.gs_id && (
+                          <a
+                            href={`/hotels/${course.onsite_hotel.slug}`}
+                            style={{
+                              display: 'inline-block', padding: '8px 14px', borderRadius: 8,
+                              background: '#2B6090', color: '#fff', fontSize: 13.5, fontWeight: 600, textDecoration: 'none',
+                            }}
+                          >
+                            View hotel →
+                          </a>
+                        )}
+                        {course.onsite_hotel.website && <a
                           href={course.onsite_hotel.website.includes('?') ? `${course.onsite_hotel.website}&utm_source=algarvegolfmap.com` : `${course.onsite_hotel.website}?utm_source=algarvegolfmap.com`}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -668,7 +679,7 @@ export default async function CoursePage(
                           }}
                         >
                           Visit hotel website ↗
-                        </a>
+                        </a>}
                       </div>
                     )}
                   </div>

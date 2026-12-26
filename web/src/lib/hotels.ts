@@ -85,14 +85,19 @@ export function serviceLabel(s: HotelService): string {
 export type HotelListItem = Pick<Hotel,
   'id' | 'name' | 'accommodation_type' | 'stars' | 'town' | 'lat' | 'lng' |
   'google_rating' | 'google_user_ratings_total' | 'booking_url' | 'services'
-> & { distance_km: number }
+> & { distance_km: number; page_path: string | null }
+
+/** Our own hotel page, if the hotel has one (every GolferStays stay does). */
+export function hotelPagePath(h: Pick<Hotel, 'slug' | 'gs_id'>): string | null {
+  return h.gs_id ? `/hotels/${h.slug}` : null
+}
 
 export function toHotelListItem(h: Hotel & { distance_km: number }): HotelListItem {
   return {
     id: h.id, name: h.name, accommodation_type: h.accommodation_type, stars: h.stars, town: h.town,
     lat: h.lat, lng: h.lng, google_rating: h.google_rating ?? null,
     google_user_ratings_total: h.google_user_ratings_total ?? null,
-    booking_url: h.booking_url, distance_km: h.distance_km,
+    booking_url: h.booking_url, distance_km: h.distance_km, page_path: hotelPagePath(h),
     services: (h.services ?? []).map(s => ({ service: s.service, detail: s.detail, is_paid: s.is_paid })),
   }
 }
