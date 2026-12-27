@@ -9,7 +9,7 @@ import { TOWN_PAGES } from '@/lib/towns'
 import { renderInlineText } from '@/lib/richText'
 import { faroDistance, driveEstimate, haversineKm } from '@/lib/distance'
 import { handicapRule } from '@/lib/handicap'
-import { toHotelListItem } from '@/lib/hotels'
+import { pageHotelsFirst, toHotelListItem } from '@/lib/hotels'
 import { PRICE_SEASON, PRICE_LAST_CHECKED } from '@/lib/prices'
 import { TownMapClient } from '@/components/TownMapClient'
 import { NearbyHotels } from '@/components/NearbyHotels'
@@ -251,7 +251,7 @@ export default async function TownPage({
     .map(h => ({ ...h, distance_km: Math.min(...courses.map(c => haversineKm(c.lat, c.lng, h.lat, h.lng))) }))
   let hotelPool = candidates.filter(h => h.distance_km <= HOTEL_RADIUS_KM)
   if (hotelPool.length < MIN_HOTELS) hotelPool = candidates.filter(h => h.distance_km <= SPARSE_HOTEL_RADIUS_KM)
-  const hotels = hotelPool.sort((a, b) => a.distance_km - b.distance_km).map(toHotelListItem)
+  const hotels = pageHotelsFirst(hotelPool.sort((a, b) => a.distance_km - b.distance_km).map(toHotelListItem))
 
   // Guide posts about this town or any of its courses, matched on whole slug segments.
   const keys = [slug, ...courses.map(c => c.slug)]

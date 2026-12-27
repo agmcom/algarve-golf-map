@@ -33,7 +33,7 @@ import { CourseNav } from '@/components/CourseNav'
 import { SiteHeader } from '@/components/SiteHeader'
 import { ShareButtons } from '@/components/ShareButtons'
 import { NearbyHotels } from '@/components/NearbyHotels'
-import { toHotelListItem } from '@/lib/hotels'
+import { pageHotelsFirst, toHotelListItem } from '@/lib/hotels'
 import { hotelAffiliateUrl } from '@/lib/affiliate'
 import { handicapRule, handicapRuleLabel } from '@/lib/handicap'
 import { difficultyText } from '@/lib/difficulty'
@@ -67,8 +67,8 @@ function airportDistances(lat: number, lng: number, airports: Airport[]) {
   })
 }
 
-// Everything within 15 km (30 km where the area is sparse), closest first,
-// with the course's own hotel always at the top.
+// Everything within 15 km (30 km where the area is sparse): the course's own hotel at
+// the top, then hotels with their own page, then the rest, each group closest first.
 const NEARBY_HOTEL_RADIUS_KM = 15
 const SPARSE_AREA_RADIUS_KM = 30
 const MIN_NEARBY_HOTELS = 5
@@ -76,9 +76,7 @@ const MIN_NEARBY_HOTELS = 5
 async function getNearbyHotels(lat: number, lng: number, onsiteHotelId: string | null | undefined) {
   let hotels = await getHotelsNear(lat, lng, NEARBY_HOTEL_RADIUS_KM, 200)
   if (hotels.length < MIN_NEARBY_HOTELS) hotels = await getHotelsNear(lat, lng, SPARSE_AREA_RADIUS_KM, 200)
-  const items = hotels.map(toHotelListItem)
-  if (!onsiteHotelId) return items
-  return items.sort((a, b) => Number(b.id === onsiteHotelId) - Number(a.id === onsiteHotelId))
+  return pageHotelsFirst(hotels.map(toHotelListItem), onsiteHotelId)
 }
 
 const PEXELS_FALLBACK = 'https://images.pexels.com/photos/6048946/pexels-photo-6048946.jpeg?auto=compress&cs=tinysrgb&w=1400&h=600&fit=crop'

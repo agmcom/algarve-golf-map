@@ -9,7 +9,7 @@ import { getCourses, getAirports, getHotelsNear, getPublishedGuidePosts, getVisi
 import { renderInlineText } from '@/lib/richText'
 import { faroDistance, haversineKm } from '@/lib/distance'
 import { handicapRule } from '@/lib/handicap'
-import { toHotelListItem } from '@/lib/hotels'
+import { pageHotelsFirst, toHotelListItem } from '@/lib/hotels'
 import { PRICE_SEASON, PRICE_LAST_CHECKED } from '@/lib/prices'
 import { isUnbookable } from '@/data/course-status'
 import { NEAR_TOWN_DRIVE_TIMES } from '@/data/nearTownDriveTimes'
@@ -154,7 +154,7 @@ export async function NearTownView({ town }: { town: NearTownPage }) {
   // Where to stay: in the town itself, closest to the centre first.
   let hotelRows = await getHotelsNear(town.lat, town.lng, town.hotelRadiusKm, 60)
   if (hotelRows.length < 3) hotelRows = await getHotelsNear(town.lat, town.lng, MAX_HOTELS_FALLBACK_KM, 60)
-  const hotels = hotelRows.map(toHotelListItem)
+  const hotels = pageHotelsFirst(hotelRows.map(toHotelListItem))
 
   const guides = town.guides
     .map(slug => guidePosts.find(p => p.slug === slug))

@@ -102,6 +102,15 @@ export function toHotelListItem(h: Hotel & { distance_km: number }): HotelListIt
   }
 }
 
+/**
+ * List order: the course's own hotel, then hotels with their own page, then the rest.
+ * The sort is stable, so each group keeps its distance order.
+ */
+export function pageHotelsFirst<T extends Pick<HotelListItem, 'id' | 'page_path'>>(items: T[], onsiteHotelId?: string | null): T[] {
+  const rank = (h: T) => (h.id === onsiteHotelId ? 0 : h.page_path ? 1 : 2)
+  return [...items].sort((a, b) => rank(a) - rank(b))
+}
+
 // Some imported town values are postcodes or fragments ("08") — only show real place names
 export function displayTown(town: string | null | undefined): string | null {
   return town && /[a-zà-ú]{3}/i.test(town) ? town : null
