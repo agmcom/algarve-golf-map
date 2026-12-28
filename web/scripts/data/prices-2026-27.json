@@ -1684,170 +1684,190 @@
   "month": 1,
   "time_slot": "standard",
   "holes": 18,
-  "price_eur": 66,
+  "price_eur": 80,
   "buggy_price": null,
   "buggy_included": false,
-  "notes": "source: Benamor official green-fee page (internet rate)"
- },
- {
-  "slug": "benamor",
-  "month": 1,
-  "time_slot": "twilight",
-  "holes": 18,
-  "price_eur": 59,
-  "buggy_price": null,
-  "buggy_included": false,
-  "notes": "source: Benamor official green-fee page (internet rate)"
+  "notes": "source: Benamor's own online booking, checked December 2026"
  },
  {
   "slug": "benamor",
   "month": 2,
   "time_slot": "standard",
   "holes": 18,
-  "price_eur": 95,
+  "price_eur": 116,
   "buggy_price": null,
   "buggy_included": false,
-  "notes": "source: Benamor official green-fee page (internet rate)"
+  "notes": "source: Benamor's own online booking, checked December 2026"
  },
  {
   "slug": "benamor",
   "month": 3,
   "time_slot": "standard",
   "holes": 18,
-  "price_eur": 103,
+  "price_eur": 124,
   "buggy_price": null,
   "buggy_included": false,
-  "notes": "source: Benamor official green-fee page (internet rate)"
+  "notes": "source: Benamor's own online booking, checked December 2026"
  },
  {
   "slug": "benamor",
   "month": 4,
   "time_slot": "standard",
   "holes": 18,
-  "price_eur": 103,
+  "price_eur": 124,
   "buggy_price": null,
   "buggy_included": false,
-  "notes": "source: Benamor official green-fee page (internet rate)"
+  "notes": "source: Benamor's own online booking, checked December 2026"
  },
  {
   "slug": "benamor",
   "month": 5,
   "time_slot": "standard",
   "holes": 18,
-  "price_eur": 95,
+  "price_eur": 116,
   "buggy_price": null,
   "buggy_included": false,
-  "notes": "source: Benamor official green-fee page (internet rate)"
+  "notes": "source: Benamor's own online booking, checked December 2026"
  },
  {
   "slug": "benamor",
   "month": 6,
   "time_slot": "standard",
   "holes": 18,
-  "price_eur": 66,
+  "price_eur": 80,
   "buggy_price": null,
   "buggy_included": false,
-  "notes": "source: Benamor official green-fee page (internet rate)"
+  "notes": "source: Benamor's own online booking, checked December 2026"
  },
  {
   "slug": "benamor",
   "month": 6,
   "time_slot": "twilight",
   "holes": 18,
-  "price_eur": 59,
+  "price_eur": 73,
   "buggy_price": null,
   "buggy_included": false,
-  "notes": "source: Benamor official green-fee page (internet rate)"
+  "notes": "source: Benamor's own online booking, checked December 2026"
  },
  {
   "slug": "benamor",
   "month": 7,
   "time_slot": "standard",
   "holes": 18,
-  "price_eur": 66,
+  "price_eur": 80,
   "buggy_price": null,
   "buggy_included": false,
-  "notes": "source: Benamor official green-fee page (internet rate)"
+  "notes": "source: Benamor's own online booking, checked December 2026"
  },
  {
   "slug": "benamor",
   "month": 7,
   "time_slot": "twilight",
   "holes": 18,
-  "price_eur": 59,
+  "price_eur": 73,
   "buggy_price": null,
   "buggy_included": false,
-  "notes": "source: Benamor official green-fee page (internet rate)"
+  "notes": "source: Benamor's own online booking, checked December 2026"
  },
  {
   "slug": "benamor",
   "month": 8,
   "time_slot": "standard",
   "holes": 18,
-  "price_eur": 66,
+  "price_eur": 80,
   "buggy_price": null,
   "buggy_included": false,
-  "notes": "source: Benamor official green-fee page (internet rate)"
+  "notes": "source: Benamor's own online booking, checked December 2026"
  },
  {
   "slug": "benamor",
   "month": 8,
   "time_slot": "twilight",
   "holes": 18,
-  "price_eur": 59,
+  "price_eur": 73,
   "buggy_price": null,
   "buggy_included": false,
-  "notes": "source: Benamor official green-fee page (internet rate)"
+  "notes": "source: Benamor's own online booking, checked December 2026"
  },
  {
   "slug": "benamor",
   "month": 9,
   "time_slot": "standard",
   "holes": 18,
-  "price_eur": 95,
+  "price_eur": 116,
   "buggy_price": null,
   "buggy_included": false,
-  "notes": "source: Benamor official green-fee page (internet rate)"
+  "notes": "source: Benamor's own online booking, checked December 2026"
+ },
+ {
+  "slug": "benamor",
+  "month": 9,
+  "time_slot": "twilight",
+  "holes": 18,
+  "price_eur": 113,
+  "buggy_price": null,
+  "buggy_included": false,
+  "notes": "source: Benamor's own online booking, checked December 2026"
  },
  {
   "slug": "benamor",
   "month": 10,
   "time_slot": "standard",
   "holes": 18,
-  "price_eur": 103,
+  "price_eur": 124,
   "buggy_price": null,
   "buggy_included": false,
-  "notes": "source: Benamor official green-fee page (internet rate)"
+  "notes": "source: Benamor's own online booking, checked December 2026"
+ },
+ {
+  "slug": "benamor",
+  "month": 10,
+  "time_slot": "twilight",
+  "holes": 18,
+  "price_eur": 113,
+  "buggy_price": null,
+  "buggy_included": false,
+  "notes": "source: Benamor's own online booking, checked December 2026"
  },
  {
   "slug": "benamor",
   "month": 11,
   "time_slot": "standard",
   "holes": 18,
-  "price_eur": 103,
+  "price_eur": 124,
   "buggy_price": null,
   "buggy_included": false,
-  "notes": "source: Benamor official green-fee page (internet rate)"
+  "notes": "source: Benamor's own online booking, checked December 2026"
+ },
+ {
+  "slug": "benamor",
+  "month": 11,
+  "time_slot": "twilight",
+  "holes": 18,
+  "price_eur": 113,
+  "buggy_price": null,
+  "buggy_included": false,
+  "notes": "source: Benamor's own online booking, checked December 2026"
  },
  {
   "slug": "benamor",
   "month": 12,
   "time_slot": "standard",
   "holes": 18,
-  "price_eur": 66,
+  "price_eur": 80,
   "buggy_price": null,
   "buggy_included": false,
-  "notes": "source: Benamor official green-fee page (internet rate)"
+  "notes": "source: Benamor's own online booking, checked December 2026"
  },
  {
   "slug": "benamor",
   "month": 12,
   "time_slot": "twilight",
   "holes": 18,
-  "price_eur": 59,
+  "price_eur": 73,
   "buggy_price": null,
   "buggy_included": false,
-  "notes": "source: Benamor official green-fee page (internet rate)"
+  "notes": "source: Benamor's own online booking, checked December 2026"
  },
  {
   "slug": "pine-cliffs",

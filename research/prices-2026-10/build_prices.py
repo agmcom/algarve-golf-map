@@ -47,13 +47,16 @@ for m in ALL:
     add('santo-antonio', m, 'standard', 18, 68 if m in (3, 4, 5, 9, 10) else 57, 40, src='Santo António official 2026 rates')
     add('santo-antonio', m, 'twilight', 18, 35, None, src='Santo António official 2026 rates')
 
-# Benamor official green-fees page, internet rate (cheapest adult rate).
-# High 16 Sep–30 Nov & 16 Feb–15 May €103 · Mid 1–15 Feb, 16–31 May, 1–15 Sep €95 · Low Dec–Jan, Jun–Aug €66 (€59 afternoon).
-BEN = {1: 66, 2: 95, 3: 103, 4: 103, 5: 95, 6: 66, 7: 66, 8: 66, 9: 95, 10: 103, 11: 103, 12: 66}
+# Benamor's own online booking ('GF 18 Internet'), 2027 prices, checked 28 Dec 2026 (research/prices-2026-12/raw/benamor_1.json).
+# The club's green-fees web page still showed the older 66/95/103. Low Dec, Jan, Jun-Aug 80; mid (part of Feb, May, Sep) 116; high 124.
+# Afternoon: 73 Jun-Aug and Dec, 113 from mid-Sep to Nov; no afternoon rate in January.
+BEN_SRC = "Benamor's own online booking, checked December 2026"
+BEN = {1: 80, 2: 116, 3: 124, 4: 124, 5: 116, 6: 80, 7: 80, 8: 80, 9: 116, 10: 124, 11: 124, 12: 80}
+BEN_PM = {6: 73, 7: 73, 8: 73, 9: 113, 10: 113, 11: 113, 12: 73}
 for m, p in BEN.items():
-    add('benamor', m, 'standard', 18, p, src='Benamor official green-fee page (internet rate)')
-    if p == 66:
-        add('benamor', m, 'twilight', 18, 59, src='Benamor official green-fee page (internet rate)')
+    add('benamor', m, 'standard', 18, p, src=BEN_SRC)
+    if m in BEN_PM:
+        add('benamor', m, 'twilight', 18, BEN_PM[m], src=BEN_SRC)
 
 # Pine Cliffs 2026/27 price list (raw/pine-cliffs/, checked 18 Nov 2026), visitor 9 holes.
 # High: 1–20 Nov 2026, Feb–May 2027, 15 Sep–20 Nov 2027 €79 · Low: 21 Nov–Jan, Jun–14 Sep €59 (split months = low).
