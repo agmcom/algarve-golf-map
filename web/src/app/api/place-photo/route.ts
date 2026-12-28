@@ -34,7 +34,9 @@ export async function GET(req: NextRequest) {
   }
   const res = await fetch(
     `https://places.googleapis.com/v1/${name}/media?maxWidthPx=${width}&skipHttpRedirect=true`,
-    { headers: { 'X-Goog-Api-Key': key }, cache: 'no-store' },
+    // Next's data cache keeps Google's answer for 24 hours and, unlike the edge cache,
+    // survives deploys, so publishing the site does not re-ask Google for every photo.
+    { headers: { 'X-Goog-Api-Key': key }, next: { revalidate: 86400 } },
   )
   if (!res.ok) return new NextResponse('Photo unavailable', { status: 502 })
   const { photoUri } = (await res.json()) as { photoUri?: string }

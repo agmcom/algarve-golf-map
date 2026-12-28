@@ -92,14 +92,6 @@ function Viewer({ photos, start, name, onClose }: { photos: PlacePhoto[]; start:
     }
   }, [onClose, prev, next])
 
-  // Preload the neighbours so arrows feel instant.
-  useEffect(() => {
-    for (const k of [i + 1, i - 1]) {
-      const p = photos[(k + photos.length) % photos.length]
-      if (p) new Image().src = photoSrc(p, 1600)
-    }
-  }, [i, photos])
-
   const p = photos[i]
   return (
     <div

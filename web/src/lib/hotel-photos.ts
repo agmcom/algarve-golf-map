@@ -9,7 +9,6 @@ export type { PlacePhoto }
 export { photoSrc } from './photo-src'
 
 interface DetailsResponse {
-  displayName?: { text: string }
   photos?: {
     name: string
     widthPx: number
@@ -28,19 +27,23 @@ const GENERIC = new Set([
   'couples', 'turistic', 'signature', 'quinta', 'casa', 'with', 'and', 'the', 'sunplace',
   'blue', 'ocean', 'praia', 'monte', 'gordo', 'lagos', 'tavira', 'albufeira', 'vilamoura',
   'portimao', 'carvoeiro', 'alvor', 'quarteira', 'faro', 'loule', 'salgados', 'falesia',
+  'mar', 'sol', 'rio', 'luz', 'dom', 'don', 'bay', 'sea', 'vila', 'das', 'dos',
 ])
 const words = (s: string) =>
   s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/)
-    .filter(w => w.length >= 4 && !GENERIC.has(w))
+    .filter(w => w.length >= 3 && !GENERIC.has(w))
 
 /**
  * Photos uploaded by the property itself, so guest snapshots never show. The author
- * counts as the property when its name is the place's own name, or when it shares a
- * distinctive word with the place's or our hotel's name (hotels often upload as
- * "Hotel Dom Rodrigues" or "Bela Colina Holidays" while the place has another name). The list is cached for 24 hours, so a hotel page costs at most
+ * counts as the property when its name is our hotel's name, or shares a distinctive word
+ * with it (hotels often upload as "Hotel Dom Rodrigues" or "Bela Colina Holidays").
+ *
+ * Cost: the request asks Google for photos only (no name), which is Google's free
+ * "IDs only" Place Details tier. The answer is kept in Next's data cache for 24 hours,
+ * which survives deploys, so a new deploy does not ask Google again for every hotel. The list is cached for 24 hours, so a hotel page costs at most
  * one Place Details call a day.
  */
-export async function getPropertyPhotos(placeId: string | null | undefined, max = 8, hotelName?: string): Promise<PlacePhoto[]> {
+export async function getPropertyPhotos(placeId: string | null | undefined, max: number, hotelName: string): Promise<PlacePhoto[]> {
   const key = process.env.GOOGLE_PLACES_API_KEY
   // Preview deploys would ask Google for every page they render: skip the paid call there.
   const env = process.env.VERCEL_ENV
@@ -50,7 +53,7 @@ export async function getPropertyPhotos(placeId: string | null | undefined, max 
   if (!key || !placeId || !/^[A-Za-z0-9_-]+$/.test(placeId)) return []
   try {
     const res = await fetch(`https://places.googleapis.com/v1/places/${placeId}`, {
-      headers: { 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': 'displayName,photos' },
+      headers: { 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': 'photos' },
       next: { revalidate: 86400 },
     })
     if (!res.ok) {
@@ -58,9 +61,9 @@ export async function getPropertyPhotos(placeId: string | null | undefined, max 
       return []
     }
     const data = (await res.json()) as DetailsResponse
-    const own = norm(data.displayName?.text ?? '')
+    const own = norm(hotelName)
     if (!own) return []
-    const distinctive = new Set([...words(data.displayName?.text ?? ''), ...words(hotelName ?? '')])
+    const distinctive = new Set(words(hotelName))
     const isProperty = (author: string) =>
       norm(author) === own || words(author).some(w => distinctive.has(w))
     return (data.photos ?? [])
