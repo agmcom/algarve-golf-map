@@ -48,8 +48,10 @@ export function HotelGallery({ photos, name }: { photos: PlacePhoto[]; name: str
         <div className="hotel-gallery-strip" ref={strip} onScroll={onStripScroll}>
           {photos.map((p, i) => (
             <button key={p.name} type="button" onClick={() => setOpen(i)} className="hotel-gallery-slide" aria-label={`Open photo ${i + 1} of ${photos.length}`}>
+              {/* The first photo uses the same link as the desktop grid's first photo, so a
+                  visit loads it once (each distinct link is a paid Google photo call). */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photoSrc(p, 800)} alt={alt(i)} loading={i === 0 ? 'eager' : 'lazy'} />
+              <img src={photoSrc(p, i === 0 ? 1600 : 800)} alt={alt(i)} loading={i === 0 ? 'eager' : 'lazy'} />
             </button>
           ))}
         </div>

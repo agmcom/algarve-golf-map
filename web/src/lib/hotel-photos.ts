@@ -40,12 +40,12 @@ const words = (s: string) =>
  *
  * Cost: the request asks Google for photos only (no name), which is Google's free
  * "IDs only" Place Details tier. The answer is kept in Next's data cache for 24 hours,
- * which survives deploys, so a new deploy does not ask Google again for every hotel. The list is cached for 24 hours, so a hotel page costs at most
- * one Place Details call a day.
+ * which survives deploys, so a new deploy does not ask Google again for every hotel.
  */
-export async function getPropertyPhotos(placeId: string | null | undefined, max: number, hotelName: string): Promise<PlacePhoto[]> {
+/** Every photo Google lists for the place (cached 24 hours; empty when calls are skipped). */
+async function placePhotos(placeId: string | null | undefined): Promise<NonNullable<DetailsResponse['photos']>> {
   const key = process.env.GOOGLE_PLACES_API_KEY
-  // Preview deploys would ask Google for every page they render: skip the paid call there.
+  // Preview deploys would ask Google for every page they render: skip the call there.
   const env = process.env.VERCEL_ENV
   if (env && env !== 'production' && process.env.PLACES_PHOTOS_IN_PREVIEW !== '1') return []
   // Never at build time: a deploy would ask Google for every hotel at once.
@@ -60,24 +60,32 @@ export async function getPropertyPhotos(placeId: string | null | undefined, max:
       console.error(`Place Details ${res.status} for ${placeId}`)
       return []
     }
-    const data = (await res.json()) as DetailsResponse
-    const own = norm(hotelName)
-    if (!own) return []
-    const distinctive = new Set(words(hotelName))
-    const isProperty = (author: string) =>
-      norm(author) === own || words(author).some(w => distinctive.has(w))
-    return (data.photos ?? [])
-      .filter(p => (p.authorAttributions ?? []).some(a => isProperty(a.displayName)))
-      .slice(0, max)
-      .map(p => ({
-        name: p.name,
-        width: p.widthPx,
-        height: p.heightPx,
-        author: p.authorAttributions![0].displayName,
-        authorUri: p.authorAttributions![0].uri,
-      }))
+    return ((await res.json()) as DetailsResponse).photos ?? []
   } catch (e) {
     console.error('Place Details failed', e)
     return []
   }
+}
+
+/** Names of the photos Google currently lists for a place (used to vet photo requests). */
+export async function placePhotoNames(placeId: string): Promise<Set<string>> {
+  return new Set((await placePhotos(placeId)).map(p => p.name))
+}
+
+export async function getPropertyPhotos(placeId: string | null | undefined, max: number, hotelName: string): Promise<PlacePhoto[]> {
+  const own = norm(hotelName)
+  if (!own) return []
+  const distinctive = new Set(words(hotelName))
+  const isProperty = (author: string) =>
+    norm(author) === own || words(author).some(w => distinctive.has(w))
+  return (await placePhotos(placeId))
+    .filter(p => (p.authorAttributions ?? []).some(a => isProperty(a.displayName)))
+    .slice(0, max)
+    .map(p => ({
+      name: p.name,
+      width: p.widthPx,
+      height: p.heightPx,
+      author: p.authorAttributions![0].displayName,
+      authorUri: p.authorAttributions![0].uri,
+    }))
 }

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { supabase } from '@/lib/supabase'
+import { placePhotoNames } from '@/lib/hotel-photos'
 
 // Serves a Google Places photo without exposing the API key: asks Google for a short-lived
 // image URL and redirects to it. Only photos of our own hotels are allowed. The redirect is
@@ -32,6 +33,9 @@ export async function GET(req: NextRequest) {
   if (!key || !placeId || !WIDTHS.includes(width) || !(await allowedPlaceIds()).has(placeId)) {
     return new NextResponse('Not found', { status: 404 })
   }
+  // Only photos Google currently lists for the place (a cached, free lookup), so made-up
+  // photo names can't be used to run up paid Photo calls.
+  if (!(await placePhotoNames(placeId)).has(name)) return new NextResponse('Not found', { status: 404 })
   const res = await fetch(
     `https://places.googleapis.com/v1/${name}/media?maxWidthPx=${width}&skipHttpRedirect=true`,
     // Next's data cache keeps Google's answer for 24 hours and, unlike the edge cache,
