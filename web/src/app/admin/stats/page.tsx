@@ -174,9 +174,13 @@ function sortRows<T extends [string, Counts]>(rows: T[], s: Sort): T[] {
 
 // One point per calendar day (Portugal time) from the first day to today, gaps filled with 0.
 // visitors stays null on days before visitor codes were recorded (20 Dec 2026).
-function dailySeries(rows: { day: string; views: number; visitors: number }[]): DailyPoint[] {
+function dailySeries(
+  rows: { day: string; views: number; visitors: number }[],
+  suspicious: { day: string; visitors: number }[] | null,
+): DailyPoint[] {
   if (!rows.length) return []
   const byDay = new Map(rows.map(r => [r.day, r]))
+  const suspiciousByDay = suspicious && new Map(suspicious.map(r => [r.day, Number(r.visitors)]))
   const firstVisitorDay = rows.find(r => Number(r.visitors) > 0)?.day ?? null
   const out: DailyPoint[] = []
   const end = dayPT(new Date())
@@ -186,6 +190,7 @@ function dailySeries(rows: { day: string; views: number; visitors: number }[]): 
       day,
       views: Number(r?.views ?? 0),
       visitors: firstVisitorDay && day >= firstVisitorDay ? Number(r?.visitors ?? 0) : null,
+      suspicious: suspiciousByDay ? suspiciousByDay.get(day) ?? 0 : null,
       complete: !!firstVisitorDay && day > firstVisitorDay,
     })
     const d = new Date(`${day}T12:00:00Z`)
@@ -226,25 +231,28 @@ function dayPT(d: Date) {
 
 async function getStats() {
   type PageRow = CountRow & { page: string; slug: string | null }
-  const [pageRows, uniqueRows, dailyRows, eventRows, reviewRows, clickRows] = await Promise.all([
+  const [pageRows, uniqueRows, dailyRows, eventRows, reviewRows, clickRows, suspiciousRows, suspiciousDaily] = await Promise.all([
     rpcAll<PageRow>('stats_page_counts'),
     rpcAll<CountRow>('stats_unique_visitors'),
     rpcAll<{ day: string; views: number; visitors: number }>('stats_daily'),
     rpcAll<CountRow & { filter_key: string }>('stats_filter_counts'),
     fetchAll<{ status: string; created_at: string }>('course_reviews', 'status, created_at'),
     rpcAll<CountRow & { url: string; page: string }>('stats_click_counts'),
+    // null until database/migrate_stats_suspicious.sql has been run: the page then hides these figures
+    rpcAll<CountRow>('stats_suspicious_visitors').catch(() => null),
+    rpcAll<{ day: string; visitors: number }>('stats_suspicious_daily').catch(() => null),
   ])
   const zero: Counts = { today: 0, d7: 0, d30: 0, all: 0 }
   const one = (rows: [string, Counts][]) => rows[0]?.[1] ?? zero
 
-  // filter_events also holds the "Played here? Rate it" clicks (review_cta_*); keep them out of map filters.
-  const filterRows = eventRows.filter(r => !r.filter_key.startsWith('review_cta_') && r.filter_key !== 'test')
+  // filter_events also holds the "Played here? Rate it" clicks (review_cta_*) and review_form_started; keep them out of map filters.
+  const filterRows = eventRows.filter(r => !r.filter_key.startsWith('review_') && r.filter_key !== 'test')
 
-  // Review funnel: clicks on the stars → form opened → submitted → confirmed by email → approved
+  // Review funnel: clicks on the stars → form started → submitted → confirmed by email → approved
   const reviewFunnel: [string, Counts][] = [
     ...REVIEW_CTA_SOURCES.map(([key, where]): [string, Counts] =>
       [`Clicked the stars — ${where}`, one(sumGroup(eventRows, r => (r.filter_key === `review_cta_${key}` ? 'x' : null)))]),
-    ['Opened the review form', one(sumGroup(pageRows, r => (/\/reviews\/write$/.test(toUrl(r.page, r.slug)) ? 'x' : null)))],
+    ['Started the review form (since 29 Dec 2026)', one(sumGroup(eventRows, r => (r.filter_key === 'review_form_started' ? 'x' : null)))],
     ['Reviews sent', one(group(reviewRows, () => 'x'))],
     ['Confirmed by email', one(group(reviewRows, r => (r.status === 'unverified' ? null : 'x')))],
     ['Approved', one(group(reviewRows, r => (r.status === 'approved' ? 'x' : null)))],
@@ -263,14 +271,16 @@ async function getStats() {
   const u = uniqueRows[0]
   const uniques: Counts = u ? { today: Number(u.today), d7: Number(u.d7), d30: Number(u.d30), all: Number(u.total) } : zero
   const hasVisitorData = uniques.all > 0
-  const daily = dailySeries(dailyRows)
+  const s = suspiciousRows?.[0]
+  const suspicious: Counts | null = s ? { today: Number(s.today), d7: Number(s.d7), d30: Number(s.d30), all: Number(s.total) } : null
+  const daily = dailySeries(dailyRows, suspiciousDaily)
 
   // Outbound clicks: by destination site, and by link + the page it was clicked on
   const clickTotal = one(sumGroup(clickRows, () => 'total'))
   const clickDomains = sumGroup(clickRows, r => domainOf(r.url))
   const clickLinks = sumGroup(clickRows, r => `${r.url}\n${r.page}`)
 
-  return { total, sections, urls, filters, filterTotal, reviewFunnel, uniques, hasVisitorData, daily, clickTotal, clickDomains, clickLinks }
+  return { total, sections, urls, filters, filterTotal, reviewFunnel, uniques, suspicious, hasVisitorData, daily, clickTotal, clickDomains, clickLinks }
 }
 
 const PER_PAGE_OPTIONS = [20, 100]
@@ -279,7 +289,7 @@ export default async function AdminStatsPage(
   { searchParams }: { searchParams: Promise<{ section?: string; per?: string; page?: string; sort?: string; ssort?: string; osort?: string; ocount?: string }> }
 ) {
   const params = await searchParams
-  const { total, sections, urls, filters, filterTotal, reviewFunnel, uniques, hasVisitorData, daily, clickTotal, clickDomains, clickLinks } = await getStats()
+  const { total, sections, urls, filters, filterTotal, reviewFunnel, uniques, suspicious, hasVisitorData, daily, clickTotal, clickDomains, clickLinks } = await getStats()
 
   // Column sorting (query string): sort = URL table, ssort = sections, osort = outbound links
   const sortUrls = parseSort(params.sort)
@@ -346,14 +356,14 @@ export default async function AdminStatsPage(
           <StatCard label="All time" value={total.all} />
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 8 }}>
-          <StatCard label="Unique visitors today" value={uniques.today} />
-          <StatCard label="Last 7 days" value={uniques.d7} />
-          <StatCard label="Last 30 days" value={uniques.d30} />
-          <StatCard label="All time" value={uniques.all} />
+          <StatCard label="Unique visitors today" value={uniques.today} suspicious={suspicious?.today} />
+          <StatCard label="Last 7 days" value={uniques.d7} suspicious={suspicious?.d7} />
+          <StatCard label="Last 30 days" value={uniques.d30} suspicious={suspicious?.d30} />
+          <StatCard label="All time" value={uniques.all} suspicious={suspicious?.all} />
         </div>
         <p style={{ fontSize: 12, color: '#999', margin: '0 0 32px' }}>
           {hasVisitorData
-            ? 'Unique visitors are counted per day: someone who comes back on another day counts again. No cookies; an anonymous code that changes daily.'
+            ? 'Unique visitors are counted per day: someone who comes back on another day counts again. No cookies; an anonymous code that changes daily. Suspicious = saw one single page, came from no other site and clicked no outbound link: mostly bots, but some real people do the same, so it is an estimate.'
             : 'Unique visitors: no data yet (starts once the visitor counter is live).'}
         </p>
 
@@ -411,7 +421,7 @@ export default async function AdminStatsPage(
 
         <Panel title="Review requests">
           <p style={{ fontSize: 13, color: '#777', margin: '0 0 12px' }}>
-            From the &ldquo;Played here? Rate it&rdquo; stars to a published review. Reviews sent counts every submission, confirmed or not.
+            From the &ldquo;Played here? Rate it&rdquo; stars to a published review. Started = a first tap or key press in the form (opening the page does not count, because bots do that too). Reviews sent counts every submission, confirmed or not.
           </p>
           <CountsTable rows={reviewFunnel} />
         </Panel>
@@ -512,11 +522,16 @@ function CountsTable({ rows, external = false, clickLinks = false, linkFor, sort
   )
 }
 
-function StatCard({ label, value }: { label: string; value: number }) {
+function StatCard({ label, value, suspicious }: { label: string; value: number; suspicious?: number }) {
   return (
     <div style={{ background: '#fff', border: '1px solid #e8e8e8', borderRadius: 16, padding: '20px 24px' }}>
       <div style={{ fontSize: 12, color: '#888', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 8 }}>{label}</div>
       <div style={{ fontSize: 32, fontWeight: 700, color: '#111' }}>{value.toLocaleString()}</div>
+      {suspicious != null ? (
+        <div style={{ fontSize: 12, color: '#777', marginTop: 4 }}>
+          <strong style={{ color: '#111' }}>{(value - suspicious).toLocaleString()}</strong> likely real · {suspicious.toLocaleString()} suspicious
+        </div>
+      ) : null}
     </div>
   )
 }

@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Star, MailCheck } from 'lucide-react'
 import {
   CONDITION_FLAGS, CONDITION_RATINGS, EXPERIENCE_RATINGS, ROUND_TIME_LABELS,
   BUGGY_RULE_LABELS, GROUP_LABELS, TEE_TIME_LABELS, DIFFICULTY_LABELS, COUNTRIES, type RatingKey,
 } from '@/lib/reviews'
+import { trackFilter } from '@/lib/analytics'
 
 interface Props {
   courseSlug: string
@@ -52,6 +53,15 @@ export function ReviewForm({ courseSlug, courseName, monthOptions }: Props) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (Number.isInteger(n) && n >= 1 && n <= 5) setRatings(r => (r.rating_overall ? r : { ...r, rating_overall: n }))
   }, [])
+
+  // Counted once, on the first real tap or key press in the form (not on page load, which
+  // crawlers trigger too). Shown on /admin/stats as "Started the review form".
+  const started = useRef(false)
+  const onInteract = (e: React.SyntheticEvent) => {
+    if (started.current || !e.nativeEvent.isTrusted || navigator.webdriver) return
+    started.current = true
+    trackFilter('review_form_started', courseSlug)
+  }
 
   const toggleFlag = (f: string) => setFlags(fs => fs.includes(f) ? fs.filter(x => x !== f) : [...fs, f])
 
@@ -119,7 +129,7 @@ export function ReviewForm({ courseSlug, courseName, monthOptions }: Props) {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate>
+    <form onSubmit={onSubmit} onPointerDownCapture={onInteract} onKeyDownCapture={onInteract} noValidate>
       {/* 1 — The essentials: overall, when, and how the course was playing */}
       <fieldset style={fieldset}>
         <legend style={legend}>Your rating</legend>

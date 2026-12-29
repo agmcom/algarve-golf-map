@@ -4,10 +4,13 @@ import { useMemo, useState } from 'react'
 
 // complete = a whole day with visitor codes (the day they started only has some),
 // so only those days are used for "pages per visitor".
-export type DailyPoint = { day: string; views: number; visitors: number | null; complete: boolean }
+// suspicious = visitors who look like bots (part of visitors, see migrate_stats_suspicious.sql).
+export type DailyPoint = { day: string; views: number; visitors: number | null; suspicious: number | null; complete: boolean }
 
 const VIEWS = '#257de0'
 const VISITORS = '#f47230'
+const REAL = '#1a8f5a'
+const realOf = (r: DailyPoint) => (r.visitors == null || r.suspicious == null ? null : r.visitors - r.suspicious)
 const PRESETS: [string, string][] = [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['all', 'All time']]
 
 function addDays(day: string, n: number) {
@@ -42,6 +45,8 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
   const totalViews = rows.reduce((a, r) => a + r.views, 0)
   const hasVisitors = rows.some(r => r.visitors != null)
   const totalVisitors = rows.reduce((a, r) => a + (r.visitors ?? 0), 0)
+  const hasReal = rows.some(r => realOf(r) != null)
+  const totalReal = rows.reduce((a, r) => a + (realOf(r) ?? 0), 0)
   const complete = rows.filter(r => r.complete && r.visitors)
   const pagesPerVisitor = complete.length
     ? (complete.reduce((a, r) => a + r.views, 0) / complete.reduce((a, r) => a + (r.visitors ?? 0), 0)).toFixed(1)
@@ -60,13 +65,16 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
   const ticks: number[] = []
   for (let v = 0; v <= top; v += step) ticks.push(v)
   const labelEvery = Math.max(1, Math.ceil(rows.length / 10))
-  const linePts = rows.map((r, i) => (r.visitors == null ? null : `${cx(i)},${y(r.visitors)}`))
-  const segments: string[][] = []
-  for (const p of linePts) {
-    if (p == null) { segments.push([]); continue }
-    if (!segments.length) segments.push([])
-    segments[segments.length - 1].push(p)
+  const lineSegments = (valueOf: (r: DailyPoint) => number | null) => {
+    const segments: string[][] = [[]]
+    rows.forEach((r, i) => {
+      const v = valueOf(r)
+      if (v == null) segments.push([])
+      else segments[segments.length - 1].push(`${cx(i)},${y(v)}`)
+    })
+    return segments.filter(s => s.length > 1)
   }
+  const lines: [string, (r: DailyPoint) => number | null][] = [[VISITORS, r => r.visitors], [REAL, realOf]]
 
   const h = hover != null ? rows[hover] : null
 
@@ -95,6 +103,7 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
         <span><strong style={{ fontSize: 20, color: '#111' }}>{totalViews.toLocaleString()}</strong> page views</span>
         {hasVisitors ? <>
           <span><strong style={{ fontSize: 20, color: '#111' }}>{totalVisitors.toLocaleString()}</strong> unique visitors</span>
+          {hasReal ? <span><strong style={{ fontSize: 20, color: '#111' }}>{totalReal.toLocaleString()}</strong> likely real</span> : null}
           <span><strong style={{ fontSize: 20, color: '#111' }}>{pagesPerVisitor}</strong> pages per visitor</span>
         </> : null}
       </div>
@@ -107,6 +116,11 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
         <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <span style={{ width: 14, height: 2, background: VISITORS }} /> Unique visitors
         </span>
+        {hasReal ? (
+          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ width: 14, height: 2, background: REAL }} /> Likely real visitors
+          </span>
+        ) : null}
       </div>
 
       {rows.length === 0 ? <p style={{ color: '#999', fontSize: 13 }}>No days in this range</p> : (
@@ -126,14 +140,19 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
                   fill={VIEWS} opacity={hover == null || hover === i ? 1 : 0.55} />
               )
             })}
-            {segments.filter(s => s.length).map((s, k) => (
-              s.length > 1
-                ? <polyline key={k} points={s.join(' ')} fill="none" stroke={VISITORS} strokeWidth={2} strokeLinejoin="round" />
-                : null
-            ))}
-            {rows.map((r, i) => r.visitors == null ? null : (
-              <circle key={r.day} cx={cx(i)} cy={y(r.visitors)} r={hover === i ? 5 : rows.length <= 45 ? 3 : 0}
-                fill={VISITORS} stroke="#fff" strokeWidth={2} />
+            {lines.map(([color, valueOf]) => (
+              <g key={color}>
+                {lineSegments(valueOf).map((s, k) => (
+                  <polyline key={k} points={s.join(' ')} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" />
+                ))}
+                {rows.map((r, i) => {
+                  const v = valueOf(r)
+                  return v == null ? null : (
+                    <circle key={r.day} cx={cx(i)} cy={y(v)} r={hover === i ? 5 : rows.length <= 45 ? 3 : 0}
+                      fill={color} stroke="#fff" strokeWidth={2} />
+                  )
+                })}
+              </g>
             ))}
             {rows.map((r, i) => (i % labelEvery === 0 ? (
               <text key={r.day} x={cx(i)} y={H - 8} fontSize={11} fill="#888" textAnchor="middle">{fmtDay(r.day)}</text>
@@ -155,7 +174,10 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
             }}>
               <div style={{ marginBottom: 4 }}>{fmtDay(h.day, true)}</div>
               <TipRow color={VIEWS} value={h.views} label="page views" />
-              {h.visitors != null ? <TipRow color={VISITORS} value={h.visitors} label="unique visitors" /> : null}
+              {h.visitors != null ? <>
+                <TipRow color={VISITORS} value={h.visitors} label="unique visitors" />
+                {h.suspicious != null ? <TipRow color={REAL} value={h.visitors - h.suspicious} label="likely real" /> : null}
+              </> : null}
             </div>
           ) : null}
         </div>
@@ -171,6 +193,7 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
               <th style={TH}>Day</th>
               <th style={{ ...TH, textAlign: 'right' }}>Page views</th>
               <th style={{ ...TH, textAlign: 'right' }}>Unique visitors</th>
+              <th style={{ ...TH, textAlign: 'right' }}>Likely real</th>
             </tr>
           </thead>
           <tbody>
@@ -179,6 +202,7 @@ export function DailyChart({ daily }: { daily: DailyPoint[] }) {
                 <td style={{ padding: '6px 0', fontSize: 13, color: '#333' }}>{fmtDay(r.day, true)}</td>
                 <td style={NUM}>{r.views}</td>
                 <td style={NUM}>{r.visitors ?? '–'}</td>
+                <td style={NUM}>{realOf(r) ?? '–'}</td>
               </tr>
             ))}
           </tbody>
