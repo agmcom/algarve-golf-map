@@ -32,6 +32,8 @@ import { CourseMapImage } from '@/components/CourseMapImage'
 import { CourseNav } from '@/components/CourseNav'
 import { SiteHeader } from '@/components/SiteHeader'
 import { ShareButtons } from '@/components/ShareButtons'
+import { PackagesSection } from '@/components/PackagesSection'
+import { packagesForCourse } from '@/data/packages'
 import { NearbyHotels } from '@/components/NearbyHotels'
 import { pageHotelsFirst, toHotelListItem } from '@/lib/hotels'
 import { hotelAffiliateUrl } from '@/lib/affiliate'
@@ -344,6 +346,7 @@ export default async function CoursePage(
           ...(course.blurb ? [{ id: 'about', label: 'About' }] : []),
           { id: 'facilities', label: 'Facilities' },
           { id: 'nearby-hotels', label: 'Nearby Hotels' },
+          ...(!unbookable && packagesForCourse(course.slug).length ? [{ id: 'golf-packages', label: 'Packages' }] : []),
           { id: 'getting-there', label: 'Getting There' },
           ...(practiceGround ? [{ id: 'practice', label: 'Practice' }] : []),
           ...(academyForCourse(course.slug) ? [{ id: 'academy', label: 'Golf Academy' }] : []),
@@ -499,6 +502,15 @@ export default async function CoursePage(
                     Search all hotels near {course.town} →
                   </a>
                 </section>
+              )}
+
+              {!unbookable && (
+                <PackagesSection
+                  packages={packagesForCourse(course.slug)}
+                  title={`Golf packages with ${course.name}`}
+                  source="course_page"
+                  showHotel
+                />
               )}
 
               {/* Getting There */}

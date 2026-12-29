@@ -105,6 +105,21 @@ export async function getHotelBySlug(slug: string): Promise<Hotel | null> {
   return data
 }
 
+/** The few hotel fields a package card needs. */
+export async function getHotelsBySlugs(slugs: string[]): Promise<Pick<Hotel, 'slug' | 'name' | 'town' | 'stars' | 'lat' | 'lng' | 'gs_id'>[]> {
+  const { data, error } = await supabase
+    .from('hotels')
+    .select('slug, name, town, stars, lat, lng, gs_id')
+    .in('slug', slugs)
+    .eq('active', true)
+
+  if (error) {
+    console.error('getHotelsBySlugs error:', error.message)
+    return []
+  }
+  return data ?? []
+}
+
 // Hotels with their own page: the ones copied from GolferStays (resort hotels are added
 // by the sitemap from RESORT_PAGES).
 /** Slugs of active hotels with a page: every GolferStays stay, plus the given resort-page hotels. */

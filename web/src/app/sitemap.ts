@@ -9,6 +9,7 @@ import { SCORECARDS } from '@/data/scorecards'
 import { HOLE_GUIDES } from '@/data/hole-guides'
 import { PRACTICE_GROUNDS, PRACTICE_LAST_CHECKED } from '@/data/practice'
 import { ACADEMIES } from '@/data/academies'
+import { PACKAGES_LAST_CHECKED } from '@/data/packages'
 import { isUnbookable } from '@/data/course-status'
 
 const BASE = 'https://www.algarvegolfmap.com'
@@ -140,6 +141,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/algarve-golf-courses-map-pdf`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${BASE}/algarve-9-hole-courses`, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${BASE}/driving-ranges`, changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${BASE}/golf-packages`, lastModified: new Date(PACKAGES_LAST_CHECKED), changeFrequency: 'weekly', priority: 0.8 },
     { url: `${BASE}/golf-academies`, changeFrequency: 'monthly', priority: 0.8 },
     ...ACADEMIES.map(a => ({
       url: `${BASE}/golf-academies/${a.slug}`,

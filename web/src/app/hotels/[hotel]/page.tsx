@@ -13,6 +13,8 @@ import { img, heroSrcSet } from '@/lib/img'
 import { hotelAffiliateUrl } from '@/lib/affiliate'
 import { getCourseStatus } from '@/data/course-status'
 import { getPropertyPhotos, photoSrc } from '@/lib/hotel-photos'
+import { PackagesSection } from '@/components/PackagesSection'
+import { packagesForHotel } from '@/data/packages'
 import { HotelGallery } from '@/components/HotelGallery'
 import { HOTEL_SLUG_REDIRECTS } from '@/data/hotel-slug-redirects'
 import {
@@ -223,9 +225,12 @@ export default async function HotelPage({ params }: { params: Promise<{ hotel: s
     { label: 'Faro Airport', value: formatDriveTime(faro.mins), icon: <PlaneLanding size={15} strokeWidth={1.8} /> },
   ]
 
+  const packages = shut ? [] : packagesForHotel(slug)
+
   const navSections = [
     ...(description ? [{ id: 'about', label: 'About' }] : []),
     ...(services.length || legacyPerks.length ? [{ id: 'golf-services', label: 'Golf services' }] : []),
+    ...(packages.length ? [{ id: 'golf-packages', label: 'Packages' }] : []),
     { id: 'golf-courses', label: 'Golf courses' },
     ...(facilityList.length ? [{ id: 'facilities', label: 'Facilities' }] : []),
     { id: 'getting-there', label: 'Getting there' },
@@ -390,6 +395,8 @@ export default async function HotelPage({ params }: { params: Promise<{ hotel: s
                   )}
                 </section>
               )}
+
+              <PackagesSection packages={packages} title={`Golf packages at ${hotel.name}`} source="hotel_page" />
 
               <section id="golf-courses" style={{ marginBottom: 36 }}>
                 <h2 style={sectionTitle}>Golf courses near {hotel.name}</h2>

@@ -173,6 +173,19 @@ export default function RootLayout({
               document.addEventListener('click', trackTeeTimeClick, true);
               document.addEventListener('auxclick', function (e) { if (e.button === 1) trackTeeTimeClick(e); }, true);
 
+              // Golf package affiliate links carry data-package-click="<where on the site>".
+              function trackPackageClick(e) {
+                var a = e.target && e.target.closest && e.target.closest('a[data-package-click]');
+                if (!a) return;
+                gtag('event', 'package_click', {
+                  click_source: a.getAttribute('data-package-click'),
+                  package_name: a.getAttribute('data-package-name') || '',
+                  transport_type: 'beacon'
+                });
+              }
+              document.addEventListener('click', trackPackageClick, true);
+              document.addEventListener('auxclick', function (e) { if (e.button === 1) trackPackageClick(e); }, true);
+
               // Transport affiliate links (car hire, transfers) carry data-transport-click="<partner>".
               function trackTransportClick(e) {
                 var a = e.target && e.target.closest && e.target.closest('a[data-transport-click]');
