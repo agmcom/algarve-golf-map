@@ -189,13 +189,13 @@ export async function getCoursesNear(lat: number, lng: number, excludeId: string
     .from('courses')
     .select('*, photos:course_photos(url, alt, is_hero, position)')
     .eq('active', true)
-    .neq('id', excludeId)
 
-  const source = error || !data?.length
-    ? MOCK_COURSES.filter(c => c.id !== excludeId)
-    : data
+  // The course itself is dropped here, not in the query: one shared query is cached once,
+  // instead of a separate copy of every course for each page.
+  const source: Course[] = error || !data?.length ? MOCK_COURSES : data
 
   return source
+    .filter(c => c.id !== excludeId)
     .map(c => ({ ...c, distanceKm: Math.round(haversineKm(lat, lng, c.lat, c.lng)) }))
     .sort((a, b) => a.distanceKm - b.distanceKm)
     .slice(0, n)
@@ -350,10 +350,14 @@ export async function getAllShopSlugs(): Promise<string[]> {
   return data?.map(s => s.slug as string) ?? []
 }
 
-export async function getPublishedGuidePosts(): Promise<GuidePost[]> {
+/** A guide post without its article text, for lists and links. */
+export type GuidePostSummary = Omit<GuidePost, 'content'>
+const GUIDE_SUMMARY = 'id, title, slug, categories, excerpt, hero_image_url, hero_image_alt, published, created_at, updated_at'
+
+export async function getPublishedGuidePosts(): Promise<GuidePostSummary[]> {
   const { data, error } = await supabase
     .from('guide_posts')
-    .select('*')
+    .select(GUIDE_SUMMARY)
     .eq('published', true)
     .order('created_at', { ascending: false })
 
@@ -382,12 +386,12 @@ export async function getAllGuidePostSlugs(): Promise<string[]> {
   return data?.map(p => p.slug as string) ?? []
 }
 
-export async function getRelatedGuidePosts(postId: string, categories: string[], limit = 3): Promise<GuidePost[]> {
+export async function getRelatedGuidePosts(postId: string, categories: string[], limit = 3): Promise<GuidePostSummary[]> {
   if (categories.length === 0) return []
 
   const { data, error } = await supabase
     .from('guide_posts')
-    .select('*')
+    .select(GUIDE_SUMMARY)
     .eq('published', true)
     .neq('id', postId)
     .overlaps('categories', categories)

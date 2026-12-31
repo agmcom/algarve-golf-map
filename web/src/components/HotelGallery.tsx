@@ -25,7 +25,7 @@ export function HotelGallery({ photos, name }: { photos: PlacePhoto[]; name: str
       {/* Desktop grid */}
       <div className={`hotel-gallery-grid hotel-gallery-grid--${grid.length}`}>
         {grid.map((p, i) => (
-          <button key={p.name} type="button" onClick={() => setOpen(i)} className="hotel-gallery-cell" aria-label={`Open photo ${i + 1} of ${photos.length}`}>
+          <button key={p.index} type="button" onClick={() => setOpen(i)} className="hotel-gallery-cell" aria-label={`Open photo ${i + 1} of ${photos.length}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={photoSrc(p, i === 0 ? 1600 : 800)}
@@ -47,7 +47,7 @@ export function HotelGallery({ photos, name }: { photos: PlacePhoto[]; name: str
       <div className="hotel-gallery-strip-wrap">
         <div className="hotel-gallery-strip" ref={strip} onScroll={onStripScroll}>
           {photos.map((p, i) => (
-            <button key={p.name} type="button" onClick={() => setOpen(i)} className="hotel-gallery-slide" aria-label={`Open photo ${i + 1} of ${photos.length}`}>
+            <button key={p.index} type="button" onClick={() => setOpen(i)} className="hotel-gallery-slide" aria-label={`Open photo ${i + 1} of ${photos.length}`}>
               {/* The first photo uses the same link as the desktop grid's first photo, so a
                   visit loads it once (each distinct link is a paid Google photo call). */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -117,7 +117,7 @@ function Viewer({ photos, start, name, onClose }: { photos: PlacePhoto[]; start:
       <div className="hotel-viewer-stage">
         {photos.length > 1 && <button type="button" className="hotel-viewer-arrow hotel-viewer-arrow--prev" onClick={prev} aria-label="Previous photo">‹</button>}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img key={p.name} src={photoSrc(p, 1600)} alt={`${name}, photo ${i + 1}`} />
+        <img key={p.index} src={photoSrc(p, 1600)} alt={`${name}, photo ${i + 1}`} />
         {photos.length > 1 && <button type="button" className="hotel-viewer-arrow hotel-viewer-arrow--next" onClick={next} aria-label="Next photo">›</button>}
       </div>
       <div className="hotel-viewer-credit">Photo: <Credit photo={p} /> · Google</div>

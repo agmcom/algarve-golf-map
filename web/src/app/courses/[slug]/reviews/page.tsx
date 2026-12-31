@@ -11,6 +11,7 @@ import {
 } from '@/lib/reviews'
 import { ReviewStars } from '@/components/ReviewStars'
 import { ReviewCard } from '@/components/ReviewCard'
+import { ReviewsList } from '@/components/ReviewsList'
 import { SiteHeader } from '@/components/SiteHeader'
 import { townSlug } from '@/lib/towns'
 import { pickDescription, shortTown } from '@/lib/seo'
@@ -20,29 +21,27 @@ import { ReviewPromptHero } from '@/components/ReviewPrompt'
 const SITE_URL = 'https://www.algarvegolfmap.com'
 const PEXELS_FALLBACK = 'https://images.pexels.com/photos/6048946/pexels-photo-6048946.jpeg?auto=compress&cs=tinysrgb&w=1400&h=600&fit=crop'
 
-type SearchParams = Promise<{ page?: string; season?: string }>
+export const revalidate = 86400
 
-function parseParams(sp: { page?: string; season?: string }) {
-  const page = Math.max(1, Number.parseInt(sp.page ?? '1', 10) || 1)
-  const season = (sp.season && sp.season in SEASON_LABELS ? sp.season : null) as Season | null
-  return { page, season }
+// Rendered on the first visit, then served from cache (a new approved review refreshes it).
+export async function generateStaticParams() {
+  return []
 }
 
 export async function generateMetadata(
-  { params, searchParams }: { params: Promise<{ slug: string }>; searchParams: SearchParams }
+  { params }: { params: Promise<{ slug: string }> }
 ): Promise<Metadata> {
   const { slug } = await params
-  const { page, season } = parseParams(await searchParams)
   const course = await getCourseBySlug(slug)
   if (!course) return {}
 
   const reviews = await getApprovedReviews(course.id)
   const s = summarizeReviews(reviews)
-  const indexable = s.count >= MIN_REVIEWS_TO_INDEX && !season
+  const indexable = s.count >= MIN_REVIEWS_TO_INDEX
 
   const golfers = `${s.count} golfer${s.count === 1 ? '' : 's'}`
   const title = s.count > 0
-    ? `${course.name} Reviews (${s.overall}/5 from ${golfers})${page > 1 ? ` — Page ${page}` : ''}`
+    ? `${course.name} Reviews (${s.overall}/5 from ${golfers})`
     : `${course.name} Reviews`
 
   const greens = (s.recent?.condition ?? s.condition).find(c => c.key === 'rating_greens')?.average
@@ -57,8 +56,7 @@ export async function generateMetadata(
         `Played ${course.name}? Share how the course was playing and help other golfers plan their trip.`,
       ])
 
-  const base = `${SITE_URL}/courses/${slug}/reviews`
-  const canonicalUrl = !season && page > 1 ? `${base}?page=${page}` : base
+  const canonicalUrl = `${SITE_URL}/courses/${slug}/reviews`
 
   const heroPhoto = course.photos?.find(p => p.is_hero)
   const ogImages = heroPhoto ? [{ url: heroPhoto.url, width: 1400, height: 600, alt: `${course.name} golf course, Algarve` }] : []
@@ -74,10 +72,9 @@ export async function generateMetadata(
 }
 
 export default async function CourseReviewsPage(
-  { params, searchParams }: { params: Promise<{ slug: string }>; searchParams: SearchParams }
+  { params }: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await params
-  const { page, season } = parseParams(await searchParams)
   const course = await getCourseBySlug(slug)
   if (!course) notFound()
   const courseStatus = getCourseStatus(course.slug)
@@ -89,11 +86,6 @@ export default async function CourseReviewsPage(
   const reviews = sortReviews(allReviews)
   const s = summarizeReviews(reviews)
 
-  const filtered = season ? reviews.filter(r => seasonOf(r.played_month) === season) : reviews
-  const totalPages = Math.max(1, Math.ceil(filtered.length / REVIEWS_PER_PAGE))
-  if (page > totalPages) notFound()
-  const pageReviews = filtered.slice((page - 1) * REVIEWS_PER_PAGE, page * REVIEWS_PER_PAGE)
-
   const seasonsPresent = (Object.keys(SEASON_LABELS) as Season[]).filter(se => reviews.some(r => seasonOf(r.played_month) === se))
 
   const pageUrl = `${SITE_URL}/courses/${slug}/reviews`
@@ -101,14 +93,6 @@ export default async function CourseReviewsPage(
   const writeHref = `/courses/${slug}/reviews/write`
   const townPath = townSlug(course.town)
   const hasReviews = s.count > 0
-  const pageHref = (p: number) => {
-    const q = new URLSearchParams()
-    if (season) q.set('season', season)
-    if (p > 1) q.set('page', String(p))
-    const qs = q.toString()
-    return `/courses/${slug}/reviews${qs ? `?${qs}` : ''}`
-  }
-
   const breadcrumbLd = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -142,7 +126,7 @@ export default async function CourseReviewsPage(
         bestRating: 5,
         worstRating: 1,
       },
-      review: pageReviews.map(r => ({
+      review: reviews.slice(0, REVIEWS_PER_PAGE).map(r => ({
         '@type': 'Review',
         name: r.title,
         reviewBody: r.body,
@@ -307,34 +291,11 @@ export default async function CourseReviewsPage(
               <section style={{ margin: '28px 0' }} id="reviews">
                 <h2 style={sectionTitle}>What golfers say about {course.name}</h2>
 
-                {seasonsPresent.length > 1 && (
-                  <nav aria-label="Filter by season" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
-                    <Link href={`/courses/${slug}/reviews`} style={chip(!season)}>All seasons</Link>
-                    {seasonsPresent.map(se => (
-                      <Link key={se} href={`/courses/${slug}/reviews?season=${se}`} rel="nofollow" style={chip(season === se)}>
-                        {SEASON_LABELS[se]}
-                      </Link>
-                    ))}
-                  </nav>
-                )}
-
-                {pageReviews.length === 0 ? (
-                  <p style={muted}>No reviews from rounds played in this season yet.</p>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                    {pageReviews.map(r => <ReviewCard key={r.id} review={r} />)}
-                  </div>
-                )}
-
-                {totalPages > 1 && (
-                  <nav aria-label="Pagination" style={{ display: 'flex', justifyContent: 'center', gap: 6, marginTop: 20, flexWrap: 'wrap' }}>
-                    {page > 1 && <Link href={pageHref(page - 1)} style={chip(false)}>← Newer</Link>}
-                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
-                      <Link key={p} href={pageHref(p)} aria-current={p === page ? 'page' : undefined} style={chip(p === page)}>{p}</Link>
-                    ))}
-                    {page < totalPages && <Link href={pageHref(page + 1)} style={chip(false)}>Older →</Link>}
-                  </nav>
-                )}
+                <ReviewsList
+                  seasons={seasonsPresent.map(se => ({ key: se, label: SEASON_LABELS[se] }))}
+                  items={reviews.map(r => ({ id: r.id, season: seasonOf(r.played_month), card: <ReviewCard review={r} /> }))}
+                  pageSize={REVIEWS_PER_PAGE}
+                />
               </section>
             </>
           ) : (
@@ -436,14 +397,6 @@ const ctaBtn: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', gap: 8,
   padding: '12px 20px', borderRadius: 12, background: '#2B6090', color: '#fff',
   fontSize: 15, fontWeight: 700, textDecoration: 'none',
-}
-
-function chip(active: boolean): React.CSSProperties {
-  return {
-    padding: '7px 13px', borderRadius: 18, fontSize: 13, fontWeight: 500, textDecoration: 'none',
-    border: `1.5px solid ${active ? '#2B6090' : '#dcdcdc'}`,
-    background: active ? '#eaf1f8' : '#fff', color: active ? '#2B6090' : '#333',
-  }
 }
 
 const compareRow: React.CSSProperties = {

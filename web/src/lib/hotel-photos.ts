@@ -42,6 +42,13 @@ const words = (s: string) =>
  * "IDs only" Place Details tier. The answer is kept in Next's data cache for 24 hours,
  * which survives deploys, so a new deploy does not ask Google again for every hotel.
  */
+/**
+ * Headers are part of the data cache key, so this gives each day its own entry. Without it
+ * the cache hands out an expired answer first (and refreshes behind the scenes), which could
+ * be a photo link that no longer works. Google ignores the header.
+ */
+export const dayHeader = () => ({ 'X-Cache-Day': new Date().toISOString().slice(0, 10) })
+
 /** Every photo Google lists for the place (cached 24 hours; empty when calls are skipped). */
 async function placePhotos(placeId: string | null | undefined): Promise<NonNullable<DetailsResponse['photos']>> {
   const key = process.env.GOOGLE_PLACES_API_KEY
@@ -53,7 +60,7 @@ async function placePhotos(placeId: string | null | undefined): Promise<NonNulla
   if (!key || !placeId || !/^[A-Za-z0-9_-]+$/.test(placeId)) return []
   try {
     const res = await fetch(`https://places.googleapis.com/v1/places/${placeId}`, {
-      headers: { 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': 'photos' },
+      headers: { 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': 'photos', ...dayHeader() },
       next: { revalidate: 86400 },
     })
     if (!res.ok) {
@@ -67,12 +74,8 @@ async function placePhotos(placeId: string | null | undefined): Promise<NonNulla
   }
 }
 
-/** Names of the photos Google currently lists for a place (used to vet photo requests). */
-export async function placePhotoNames(placeId: string): Promise<Set<string>> {
-  return new Set((await placePhotos(placeId)).map(p => p.name))
-}
-
-export async function getPropertyPhotos(placeId: string | null | undefined, max: number, hotelName: string): Promise<PlacePhoto[]> {
+/** The photos the property itself uploaded, in Google's order. */
+async function ownPhotos(placeId: string | null | undefined, hotelName: string) {
   const own = norm(hotelName)
   if (!own) return []
   const distinctive = new Set(words(hotelName))
@@ -80,9 +83,21 @@ export async function getPropertyPhotos(placeId: string | null | undefined, max:
     norm(author) === own || words(author).some(w => distinctive.has(w))
   return (await placePhotos(placeId))
     .filter(p => (p.authorAttributions ?? []).some(a => isProperty(a.displayName)))
-    .slice(0, max)
-    .map(p => ({
-      name: p.name,
+}
+
+/** Google's current name for the hotel's photo at `index` (used by /api/place-photo). */
+export async function ownPhotoName(placeId: string, hotelName: string, index: number): Promise<string | null> {
+  return (await ownPhotos(placeId, hotelName))[index]?.name ?? null
+}
+
+export const MAX_HOTEL_PHOTOS = 10
+
+export async function getPropertyPhotos(hotel: { slug: string; name: string; google_place_id?: string | null }, max: number): Promise<PlacePhoto[]> {
+  return (await ownPhotos(hotel.google_place_id, hotel.name))
+    .slice(0, Math.min(max, MAX_HOTEL_PHOTOS))
+    .map((p, index) => ({
+      hotel: hotel.slug,
+      index,
       width: p.widthPx,
       height: p.heightPx,
       author: p.authorAttributions![0].displayName,

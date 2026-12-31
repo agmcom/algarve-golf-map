@@ -1,46 +1,51 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { supabase } from '@/lib/supabase'
-import { placePhotoNames } from '@/lib/hotel-photos'
+import { dayHeader, ownPhotoName, MAX_HOTEL_PHOTOS } from '@/lib/hotel-photos'
 
-// Serves a Google Places photo without exposing the API key: asks Google for a short-lived
-// image URL and redirects to it. Only photos of our own hotels are allowed. The redirect is
-// cached at the edge for 24 hours (like the photo list) so repeat views don't trigger new
-// Photo calls; the image itself is never stored.
+// Serves a hotel's Google Places photo without exposing the API key: asks Google for a
+// short-lived image URL and redirects to it. Called as ?hotel=<slug>&i=<position>&w=<width>,
+// an address that never changes, so only our own hotels' photos can be requested and hotel
+// pages stay identical from day to day. The redirect is cached at the edge for 24 hours
+// (like the photo list) so repeat views don't trigger new Photo calls; the image itself is
+// never stored.
 
-const NAME = /^places\/([A-Za-z0-9_-]+)\/photos\/[A-Za-z0-9_-]+$/
 const WIDTHS = [800, 1600]
 
-let allowedCache: { at: number; ids: Set<string> } | null = null
+type PhotoHotel = { name: string; google_place_id: string }
+let hotelCache: { at: number; hotels: Map<string, PhotoHotel> } | null = null
 
-async function allowedPlaceIds(): Promise<Set<string>> {
-  if (allowedCache && Date.now() - allowedCache.at < 3600_000) return allowedCache.ids
-  const { data } = await supabase
+async function photoHotels(): Promise<Map<string, PhotoHotel>> {
+  if (hotelCache && Date.now() - hotelCache.at < 3600_000) return hotelCache.hotels
+  const { data, error } = await supabase
     .from('hotels')
-    .select('google_place_id')
+    .select('slug, name, google_place_id')
     .eq('active', true)
     .not('gs_id', 'is', null)
     .not('google_place_id', 'is', null)
-  const ids = new Set((data ?? []).map(h => h.google_place_id as string))
-  allowedCache = { at: Date.now(), ids }
-  return ids
+  // Don't remember a failed lookup: it would hide every photo for an hour.
+  if (error || !data) return hotelCache?.hotels ?? new Map()
+  const hotels = new Map(data.map(h => [h.slug as string, h as PhotoHotel]))
+  hotelCache = { at: Date.now(), hotels }
+  return hotels
 }
 
 export async function GET(req: NextRequest) {
   const key = process.env.GOOGLE_PLACES_API_KEY
-  const name = req.nextUrl.searchParams.get('name') ?? ''
+  const slug = req.nextUrl.searchParams.get('hotel') ?? ''
+  const i = req.nextUrl.searchParams.get('i') ?? ''
   const width = Number(req.nextUrl.searchParams.get('w'))
-  const placeId = NAME.exec(name)?.[1]
-  if (!key || !placeId || !WIDTHS.includes(width) || !(await allowedPlaceIds()).has(placeId)) {
+  if (!key || !slug || !/^\d$/.test(i) || Number(i) >= MAX_HOTEL_PHOTOS || !WIDTHS.includes(width)) {
     return new NextResponse('Not found', { status: 404 })
   }
-  // Only photos Google currently lists for the place (a cached, free lookup), so made-up
-  // photo names can't be used to run up paid Photo calls.
-  if (!(await placePhotoNames(placeId)).has(name)) return new NextResponse('Not found', { status: 404 })
+  const hotel = (await photoHotels()).get(slug)
+  // A cached, free lookup.
+  const name = hotel && await ownPhotoName(hotel.google_place_id, hotel.name, Number(i))
+  if (!name) return new NextResponse('Not found', { status: 404 })
   const res = await fetch(
     `https://places.googleapis.com/v1/${name}/media?maxWidthPx=${width}&skipHttpRedirect=true`,
-    // Next's data cache keeps Google's answer for 24 hours and, unlike the edge cache,
+    // Next's data cache keeps Google's answer for the day and, unlike the edge cache,
     // survives deploys, so publishing the site does not re-ask Google for every photo.
-    { headers: { 'X-Goog-Api-Key': key }, next: { revalidate: 86400 } },
+    { headers: { 'X-Goog-Api-Key': key, ...dayHeader() }, next: { revalidate: 86400 } },
   )
   if (!res.ok) return new NextResponse('Photo unavailable', { status: 502 })
   const { photoUri } = (await res.json()) as { photoUri?: string }

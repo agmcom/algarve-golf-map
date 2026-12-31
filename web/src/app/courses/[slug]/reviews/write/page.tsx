@@ -9,6 +9,11 @@ import { SiteHeader } from '@/components/SiteHeader'
 // The month dropdown is built from today's date.
 export const revalidate = 86400
 
+// Without this the page runs on the server for every visit, and bots open it constantly.
+export async function generateStaticParams() {
+  return []
+}
+
 const MONTHS_BACK = 24
 
 export async function generateMetadata(

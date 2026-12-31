@@ -12,7 +12,7 @@ import { pickTitle, pickDescription, withSiteName, shortTown } from '@/lib/seo'
 import { img, heroSrcSet } from '@/lib/img'
 import { hotelAffiliateUrl } from '@/lib/affiliate'
 import { getCourseStatus } from '@/data/course-status'
-import { getPropertyPhotos, photoSrc } from '@/lib/hotel-photos'
+import { getPropertyPhotos, photoSrc, MAX_HOTEL_PHOTOS } from '@/lib/hotel-photos'
 import { PackagesSection } from '@/components/PackagesSection'
 import { packagesForHotel } from '@/data/packages'
 import { HotelGallery } from '@/components/HotelGallery'
@@ -100,7 +100,7 @@ export async function generateMetadata({ params }: { params: Promise<{ hotel: st
     `${hotel.name}: ${hotel.stars ? `${hotel.stars}-star ` : ''}golf hotel in ${town}, Algarve. Golf services, nearby courses with drive times, and prices.`,
     hotel.description ?? `${hotel.name}: golf hotel in ${town}, Algarve.`,
   ])
-  const photos = await getPropertyPhotos(hotel.google_place_id, 1, hotel.name)
+  const photos = await getPropertyPhotos(hotel, 1)
   const images = photos[0]
     ? [{ url: `${BASE}${photoSrc(photos[0], 1600)}`, alt: `${hotel.name}, ${town}` }]
     : [{ url: '/og-default.jpg' }]
@@ -124,7 +124,7 @@ export default async function HotelPage({ params }: { params: Promise<{ hotel: s
     getCourses(),
     getShopsNear(hotel.lat, hotel.lng, 20, 25),
     getHotelDetails(hotel.id),
-    getPropertyPhotos(hotel.google_place_id, 10, hotel.name),
+    getPropertyPhotos(hotel, MAX_HOTEL_PHOTOS),
   ])
 
   const town = shortTown(hotel.town)
